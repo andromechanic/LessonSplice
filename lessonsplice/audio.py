@@ -58,7 +58,7 @@ class OfflineNarrator:
         try:
             import pyttsx3
         except ImportError:
-            raise ValueError('install the voice extra with pip install "chalkcast-video[voice]"') from None
+            raise ValueError('install the voice extra with pip install "lessonsplice[voice]"') from None
         try:
             self._engine = pyttsx3.init()
         except Exception as error:

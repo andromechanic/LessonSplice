@@ -1,4 +1,4 @@
-# Chalkcast build plan
+# LessonSplice build plan
 
 1. Install the pinned Manim release in a clean virtual environment. Add the package, doctor, and a rendered sanity clip.
 2. Implement the scene model, typed command registry, script parser, Python API, and dialogue rendering.

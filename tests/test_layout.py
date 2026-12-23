@@ -1,7 +1,7 @@
 from itertools import combinations, product
 
-from chalkcast.layout import Stage, frame_count, reading_time
-from chalkcast.render import srt_time
+from lessonsplice.layout import Stage, frame_count, reading_time
+from lessonsplice.render import srt_time
 
 
 def test_zones_and_slots_do_not_intersect():

@@ -1,4 +1,4 @@
-"""Python authoring API for the same scene model as .chalk scripts."""
+"""Python authoring API for the same scene model as .lesson scripts."""
 
 from contextlib import contextmanager
 from dataclasses import dataclass

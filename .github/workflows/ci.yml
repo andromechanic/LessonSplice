@@ -36,9 +36,9 @@ jobs:
       - name: Install macOS rendering libraries
         if: runner.os == 'macOS'
         run: brew install cairo pango pkgconf
-      - name: Install Chalkcast
+      - name: Install LessonSplice
         run: python -m pip install ".[test]"
-      - run: chalkcast doctor
+      - run: lessonsplice doctor
       - run: python -m pytest
       - name: Build and check distributions
         if: runner.os == 'Linux'
@@ -53,13 +53,13 @@ jobs:
         run: |
           python -m venv wheel-check
           wheel-check/bin/python -m pip install "$GITHUB_WORKSPACE"/dist/*.whl
-          wheel-check/bin/chalkcast --version
-          wheel-check/bin/chalkcast doctor
-          wheel-check/bin/chalkcast new smoke
-          wheel-check/bin/chalkcast render smoke.chalk -q draft --no-cache
+          wheel-check/bin/lessonsplice --version
+          wheel-check/bin/lessonsplice doctor
+          wheel-check/bin/lessonsplice new smoke
+          wheel-check/bin/lessonsplice render smoke.lesson -q draft --no-cache
       - uses: actions/upload-artifact@v7
         if: runner.os == 'Linux'
         with:
-          name: chalkcast-distributions
+          name: lessonsplice-distributions
           path: dist/
           if-no-files-found: error

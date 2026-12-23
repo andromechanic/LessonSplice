@@ -1,4 +1,4 @@
-"""Parser for the compact, line-oriented Chalkcast format."""
+"""Parser for the compact, line-oriented LessonSplice format."""
 
 from pathlib import Path
 import re
@@ -154,7 +154,7 @@ def parse(text, root=None, *, validate=True):
                 if current:
                     raise ValueError("move voice before the first scene")
                 if bound["character"] not in CHARACTERS:
-                    raise ValueError(f"unknown character '{bound['character']}'. Use chalkcast list characters")
+                    raise ValueError(f"unknown character '{bound['character']}'. Use lessonsplice list characters")
                 movie.voices[bound["character"]] = bound["voice"]
             elif name == "scene":
                 keep = tuple(map(identifier, bound["keep"].split(","))) if bound["keep"] else ()

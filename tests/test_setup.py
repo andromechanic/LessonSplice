@@ -1,4 +1,4 @@
-from chalkcast.cli import main
+from lessonsplice.cli import main
 
 
 def test_doctor():

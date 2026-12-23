@@ -2,10 +2,10 @@ import wave
 
 import av
 
-from chalkcast import audio
-from chalkcast.cli import main
-from chalkcast.render import render
-from chalkcast.script import parse
+from lessonsplice import audio
+from lessonsplice.cli import main
+from lessonsplice.render import render
+from lessonsplice.script import parse
 
 
 def test_audio_timing_scene_cache_and_mux(tmp_path):
@@ -22,11 +22,11 @@ scene b
     movie = parse(text, tmp_path)
     output = tmp_path / "out.mp4"
     render(movie, output, quality="draft")
-    clips = {p.name: p.stat().st_mtime_ns for p in (tmp_path / ".chalkcast-cache").glob("*.mp4")}
+    clips = {p.name: p.stat().st_mtime_ns for p in (tmp_path / ".lessonsplice-cache").glob("*.mp4")}
     assert len(clips) == 2
     changed = parse(text.replace("Second line.", "Revised line."), tmp_path)
     render(changed, output, quality="draft")
-    all_clips = {p.name: p.stat().st_mtime_ns for p in (tmp_path / ".chalkcast-cache").glob("*.mp4")}
+    all_clips = {p.name: p.stat().st_mtime_ns for p in (tmp_path / ".lessonsplice-cache").glob("*.mp4")}
     assert len(all_clips) == 3
     assert all(all_clips[key] == value for key, value in clips.items())
     assert "00:00:00,000 --> 00:00:02,200" in output.with_suffix(".srt").read_text()
@@ -59,7 +59,7 @@ def test_automatic_voices_are_muxed_and_follow_render_options(tmp_path, monkeypa
             return output
 
     monkeypatch.setattr(audio, "OfflineNarrator", TestNarrator)
-    script = tmp_path / "lesson.chalk"
+    script = tmp_path / "lesson.lesson"
     script.write_text(
         'video "Sound" narration=auto\ncast pip nova sage\nvoice sage "My voice"\n'
         'scene first\npip: Hello!\nscene second\nnova: Hello!\nsage: Welcome!\n',

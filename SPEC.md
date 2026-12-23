@@ -1,6 +1,6 @@
-# Build Chalkcast: make explainer videos from code
+# Build LessonSplice: make explainer videos from code
 
-You are a senior Python engineer. Build **Chalkcast**, a Python package and CLI that turns short text scripts into animated videos about **math, coding and AI**, presented by a cast of original cartoon characters. Two kinds of users will write these scripts: people, and AI models that must use as few tokens as possible.
+You are a senior Python engineer. Build **LessonSplice**, a Python package and CLI that turns short text scripts into animated videos about **math, coding and AI**, presented by a cast of original cartoon characters. Two kinds of users will write these scripts: people, and AI models that must use as few tokens as possible.
 
 ## 0. How to work
 
@@ -24,16 +24,16 @@ You are a senior Python engineer. Build **Chalkcast**, a Python package and CLI 
 ## 2. Architecture
 
 ```
-.chalk script ─┐
+.lesson script ─┐
                ├─> Scene model (plain dataclasses) ─> layout + timing ─> Manim renderer ─> MP4
 Python API ────┘
 ```
 
 - The script and the Python API must produce the **same** scene model. Manim code stays inside the renderer.
 - **One command registry.** Every command is declared once: name, parameters, types, defaults, one-line description, example, handler. The parser, validator, `help` output and reference docs are all generated from it, so they cannot drift apart.
-- Suggested folders: `chalkcast/{core,script,layout,characters,visuals/{basic,math,code,ai},audio,render,cli}`, `tests/`, `examples/`, `docs/`.
+- Suggested folders: `lessonsplice/{core,script,layout,characters,visuals/{basic,math,code,ai},audio,render,cli}`, `tests/`, `examples/`, `docs/`.
 
-## 3. The `.chalk` script language
+## 3. The `.lesson` script language
 
 This is the most important part. It must be tiny, readable and forgiving.
 
@@ -96,7 +96,7 @@ Implementation:
 - One base `Character` rig with named parts (body, eyes, pupils, brows, mouth, arms, accessory). Shared actions and moods are written once and inherited.
 - Idle blinking and gentle breathing. Mouth moves during speech. Eyes follow the thing being discussed.
 - A character builder so users can define new characters from body shapes, colours, eyes and accessories, with no engine changes. Include a worked example.
-- `chalkcast sheet` renders every character in every mood to PNG. Inspect it and keep improving until each character is recognisable, consistent and appealing.
+- `lessonsplice sheet` renders every character in every mood to PNG. Inspect it and keep improving until each character is recognisable, consistent and appealing.
 
 ## 5. Visual commands
 
@@ -118,7 +118,7 @@ Accuracy rules, because these videos teach:
 
 Safety rules, because AI-written scripts will be run:
 
-- A `.chalk` file must not be able to execute arbitrary Python, read files outside the project or use the network.
+- A `.lesson` file must not be able to execute arbitrary Python, read files outside the project or use the network.
 - Parse expressions such as `(x-3)**2` with a restricted AST evaluator, never `eval`.
 - Code shown with `code` is displayed, not executed.
 - A `py <<< >>>` escape hatch may exist only behind an explicit `--allow-python` flag.
@@ -142,22 +142,22 @@ Safety rules, because AI-written scripts will be run:
 ## 8. CLI and Python API
 
 ```
-chalkcast doctor                  # check the installation
-chalkcast new my_video            # starter script
-chalkcast validate v.chalk        # fast, no rendering
-chalkcast preview v.chalk         # contact sheet PNG of key frames + layout warnings
-chalkcast render v.chalk -q draft|hd|4k
-chalkcast render v.chalk --scene loss
-chalkcast list [characters|commands|themes]
-chalkcast help plot               # short help for one command only
-chalkcast sheet                   # character sheet
+lessonsplice doctor                  # check the installation
+lessonsplice new my_video            # starter script
+lessonsplice validate v.lesson        # fast, no rendering
+lessonsplice preview v.lesson         # contact sheet PNG of key frames + layout warnings
+lessonsplice render v.lesson -q draft|hd|4k
+lessonsplice render v.lesson --scene loss
+lessonsplice list [characters|commands|themes]
+lessonsplice help plot               # short help for one command only
+lessonsplice sheet                   # character sheet
 ```
 
 Errors are short, one per line, with a line number and a fix:
 
 ```
-v.chalk:12: unknown command 'plto'. Did you mean 'plot'?
-v.chalk:18: 'eq' uses Typst math; write frac(a, b), not \frac{a}{b}.
+v.lesson:12: unknown command 'plto'. Did you mean 'plot'?
+v.lesson:18: 'eq' uses Typst math; write frac(a, b), not \frac{a}{b}.
 ```
 
 `validate` catches unknown commands, ids and characters, wrong parameters, bad maths and content that cannot fit. Report all errors in one run.
@@ -167,7 +167,7 @@ Cache unchanged scenes so that editing one scene does not re-render the whole vi
 The Python API mirrors the script:
 
 ```python
-from chalkcast import Video
+from lessonsplice import Video
 
 v = Video("How Models Learn", theme="chalk")
 pip, nova = v.cast("pip", "nova")
@@ -206,11 +206,11 @@ Written for an AI model that has seen nothing else. **Maximum 3,000 tokens**, en
 - Typst math essentials and the differences from LaTeX
 - Three short complete examples (math, coding, AI)
 - Common mistakes
-- Rules for saving tokens: write `.chalk` instead of Python, rely on defaults, call `help <command>` only when needed, edit only the failing lines
+- Rules for saving tokens: write `.lesson` instead of Python, rely on defaults, call `help <command>` only when needed, edit only the failing lines
 
 If the full signature list will not fit in the budget, keep the ★ commands in the manual and let `list` and `help` cover the rest.
 
-Also create `skills/chalkcast/SKILL.md`, a very short agent skill that points to the AI manual.
+Also create `skills/lessonsplice/SKILL.md`, a very short agent skill that points to the AI manual.
 
 **Test the AI manual for real.** If you can start a fresh subagent, give it only `AI_MANUAL.md` and ask for three videos on new topics. Record how many validate on the first try, fix whatever confused it, and repeat. If you cannot, say this was not tested.
 

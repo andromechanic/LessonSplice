@@ -18,9 +18,9 @@
 
 | Script | MP4 runtime | Script tokens |
 | --- | ---: | ---: |
-| `examples/gradient_descent.chalk` | 85.90 s | 400 |
-| `examples/binary_search.chalk` | 89.60 s | 443 |
-| `examples/attention.chalk` | 78.97 s | 382 |
+| `examples/gradient_descent.lesson` | 85.90 s | 400 |
+| `examples/binary_search.lesson` | 89.60 s | 443 |
+| `examples/attention.lesson` | 78.97 s | 382 |
 
 Inspected decoded frames from all three 1920 × 1080 videos. Subtitle files accompany each video. Moved slope and descent readouts below the plot and made changing numeric labels switch cleanly between states after inspecting the rendered frames. Script counts use `o200k_base`.
 
@@ -31,11 +31,17 @@ Fresh editable installs and doctor passed on Windows with Python 3.11.16 and 3.1
 
 ## Automatic character narration
 
-- Added `narration=auto` to the video header and automatic voice assignment to `--narrate`. Chalkcast selects installed voices in the default voice's language and gives built-in characters different speaking rates. Explicit voice choices and line recordings still take precedence.
+- Added `narration=auto` to the video header and automatic voice assignment to `--narrate`. LessonSplice selects installed voices in the default voice's language and gives built-in characters different speaking rates. Explicit voice choices and line recordings still take precedence.
 - Verified real speech tracks from both the CLI and Python API on Windows. Also verified explicit voice overrides and that `--no-narrate` suppresses generated speech. The full suite passed all 27 tests on Python 3.14.6, and the other 26 passed on Python 3.11.16.
 
 ## Release preparation
 
-- Prepared `chalkcast-video` 0.1.0 for `andromechanic/Chalkcast` with MIT licensing, the illustrated README, upstream acknowledgments, release instructions, and a GitHub Actions test matrix.
-- Built the wheel and source archive and passed Twine's strict check on both. Fresh Windows wheel installations passed `pip check`, `chalkcast --version`, and `chalkcast doctor` on Python 3.11.16 and 3.14.6. Rendered the README lesson from the installed wheel outside the repository and inspected its frames and SRT file.
+- Prepared the MIT license, illustrated README, upstream acknowledgments, release instructions, and a GitHub Actions test matrix for the first 0.1.0 draft.
+- The initial wheel and source archive passed Twine's strict check. Fresh Windows installs passed `pip check`, the version check, and doctor on Python 3.11.16 and 3.14.6. Rendered the README lesson from the installed wheel outside the repository and inspected its frames and SRT file.
 - All 28 tests passed from the unpacked source distribution on Windows, including renders for every registered command. The Linux and macOS jobs are configured for GitHub Actions.
+
+## LessonSplice rename
+
+- Changed the public name to LessonSplice and unified the PyPI distribution, command, and Python import under `lessonsplice`. PyPI returned no project for that name at the time of the check, and GitHub's repository-name search returned zero matches.
+- Updated the examples to `.lesson` and verified that existing script files still validate without renaming. Regenerated the README artwork, character sheet, and 76 command previews under the new name.
+- Built the renamed wheel and source archive and passed Twine's strict checks. Installed the wheel in a fresh Windows environment, checked its version and dependencies, and rendered an MP4 with subtitles outside the project checkout. All 29 tests passed from the unpacked source archive.

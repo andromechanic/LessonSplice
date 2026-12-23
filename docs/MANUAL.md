@@ -1,6 +1,6 @@
-# Chalkcast manual
+# LessonSplice manual
 
-Chalkcast turns a plain-text lesson into an MP4. Characters speak through captions by default, and you can add recordings, music, or offline narration. Each render also writes an SRT subtitle file for players and editors.
+LessonSplice turns a plain-text lesson into an MP4. Characters speak through captions by default, and you can add recordings, music, or offline narration. Each render also writes an SRT subtitle file for players and editors.
 
 ## Install
 
@@ -11,10 +11,10 @@ Use Python 3.11 or newer. Open a terminal inside the project folder.
 ~~~powershell
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[test]"
-.\.venv\Scripts\chalkcast.exe doctor
+.\.venv\Scripts\lessonsplice.exe doctor
 ~~~
 
-If the terminal has an active venv, use chalkcast directly. Otherwise use the full executable path with the commands in this manual or run .\.venv\Scripts\python.exe -m chalkcast. The standard installation uses Typst and Manim's PyAV-backed encoder.
+If the terminal has an active venv, use lessonsplice directly. Otherwise use the full executable path with the commands in this manual or run .\.venv\Scripts\python.exe -m lessonsplice. The standard installation uses Typst and Manim's PyAV-backed encoder.
 
 ### macOS
 
@@ -25,7 +25,7 @@ brew install cairo pango pkg-config
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ".[test]"
-chalkcast doctor
+lessonsplice doctor
 ~~~
 
 ### Linux
@@ -37,17 +37,17 @@ sudo apt install build-essential python3-dev python3-venv pkg-config libcairo2-d
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ".[test]"
-chalkcast doctor
+lessonsplice doctor
 ~~~
 
 Doctor checks that Manim loads, the font system can build text, Typst can compile an equation, and H.264 encoding is available. Windows was used to verify this release. The installation commands for macOS and Linux follow Manim's platform setup.
 
 ## First video in five minutes
 
-1. Run chalkcast new my_video.
-2. Open my_video.chalk in a text editor. Replace the starter with this script.
+1. Run lessonsplice new my_video.
+2. Open my_video.lesson in a text editor. Replace the starter with this script.
 
-~~~chalk
+~~~lesson
 video "One idea at a time"
 cast pip nova
 scene intro
@@ -57,21 +57,21 @@ scene intro
   & nova.point answer
 ~~~
 
-3. Run chalkcast validate my_video.chalk. Read and fix any messages.
-4. Run chalkcast preview my_video.chalk and open my_video.png.
-5. Run chalkcast render my_video.chalk -q draft. Open my_video.mp4 and check the captions. Use -q hd for 1080p delivery or -q 4k for the largest preset.
+3. Run lessonsplice validate my_video.lesson. Read and fix any messages.
+4. Run lessonsplice preview my_video.lesson and open my_video.png.
+5. Run lessonsplice render my_video.lesson -q draft. Open my_video.mp4 and check the captions. Use -q hd for 1080p delivery or -q 4k for the largest preset.
 
 ## The parts of a lesson
 
 A **video** has a title and settings. Its **scenes** divide the video into manageable beats. A **cast** names the characters you plan to use. Leave it out to use any registered character. A **visual ID** is a short name such as loss or graph. You use that name to point at the visual, highlight it, or carry it into another scene.
 
-The top zone carries the video title. The central zone holds diagrams, code, and scene headings. Actors and captions occupy their own zones near the bottom. Chalkcast fits visuals into rows and columns. A long paragraph or very dense diagram can still shrink too far for comfortable viewing. Split a crowded scene, shorten text, or clear a visual when the lesson has moved on.
+The top zone carries the video title. The central zone holds diagrams, code, and scene headings. Actors and captions occupy their own zones near the bottom. LessonSplice fits visuals into rows and columns. A long paragraph or very dense diagram can still shrink too far for comfortable viewing. Split a crowded scene, shorten text, or clear a visual when the lesson has moved on.
 
 The duration of a beat is the longest cue within it. By default, dialogue timing gives viewers about 2.8 words a second and a short minimum pause. A recorded or generated voice determines the line's timing, including a short tail after the recording. Captions stay visible until the beat ends. When the next cue starts, the scene updates.
 
-## Write .chalk scripts
+## Write .lesson scripts
 
-- Put the video header before the first scene. Quote titles and other arguments that contain spaces or equals signs. Use either single or double quotes. Within a quoted argument, escape its quote character with a backslash.
+- Save new scripts as `.lesson` files. The CLI also opens existing scripts by their file path. Put the video header before the first scene and quote titles and arguments containing spaces or equals signs. Use either single or double quotes and escape a matching quote with a backslash.
 - Write one command per line. Indentation is for readability. A line beginning with # is a comment. Inside a multiline block, # belongs to the content.
 - Write actor: text to speak. Put a mood before the colon as in pip [curious]: How? Start a line with > for narration. Put dur=3 or audio="recording.wav" at the end of a speech line.
 - Write actor.action followed by an optional visual ID. For move, use left or right or supply a visual as the direction. An actor appears the first time it speaks or acts.
@@ -82,7 +82,7 @@ The duration of a beat is the longest cue within it. By default, dialogue timing
 - Write lists with their documented separator. Numeric lists use commas, intervals use two dots as in -2..4, and matrix rows use semicolons. Many text lists use |.
 - Plot expressions use x and arithmetic such as x**2 or sin(x). Code panels show source, and run moves the highlight across line numbers.
 
-~~~chalk
+~~~lesson
 video "Read a diagram" theme=paper
 cast pip nova
 # Indentation is optional.
@@ -106,7 +106,7 @@ scene next keep=pipeline
 
 Everybody can enter, exit, move, jump, spin, wave, nod, shake, point, look, think, celebrate, facepalm, shrug, grow, shrink, hide, show, and hold. Each actor uses the same expression system so lessons can combine any characters.
 
-The moods are neutral, happy, excited, curious, confused, surprised, sad, worried, angry, proud, sleepy, and determined. Use a mood on a speech line and a gesture as its own cue. chalkcast sheet writes a PNG showing every combination.
+The moods are neutral, happy, excited, curious, confused, surprised, sad, worried, angry, proud, sleepy, and determined. Use a mood on a speech line and a gesture as its own cue. lessonsplice sheet writes a PNG showing every combination.
 
 Nova explains steps calmly and Pip asks direct questions. Sage enjoys a careful proof while Byte learns by trying code. Glitch turns mistakes into teachable moments. Tensor likes ordered shapes, Grad treats optimisation like a hike, and Dot is an energetic stand-in for small pieces of data.
 
@@ -125,13 +125,13 @@ chalk uses a dark teal stage with mint accents. paper uses warm light panels and
 
 16:9 suits general video. 9:16 fits vertical shorts, and 1:1 fits square posts. In the vertical ratio use fewer simultaneous objects, short captions, and stacked placements like @top and @center.
 
-Captions appear by default. Set captions=false to keep the frame free of burned-in text. Every MP4 still gets a sibling .srt file. Use -o FILE to choose a render or preview destination. Use --scene ID to render only one scene. Chalkcast caches encoded clips in a .chalkcast-cache folder beside the output. Use --no-cache to rebuild every scene.
+Captions appear by default. Set captions=false to keep the frame free of burned-in text. Every MP4 still gets a sibling .srt file. Use -o FILE to choose a render or preview destination. Use --scene ID to render only one scene. LessonSplice caches encoded clips in a .lessonsplice-cache folder beside the output. Use --no-cache to rebuild every scene.
 
 For a recording, add audio="relative/path.wav" at the end of the spoken line. For background music use music="relative/path.wav" on the header. It repeats quietly under the video. Use sfx "relative/path.wav" for individual sounds. WAV, MP3, OGG, FLAC, AIFF, and M4A are accepted. Supply audio and images from within the script's folder. You choose the files and their usage rights.
 
-Set narration=auto on the video header or render with --narrate to generate speech during rendering. Chalkcast assigns installed voices in the system voice's language and gives each built-in character its own speaking pace. When there are fewer voices than characters, they share voices with different speaking paces. The resulting MP4 includes the speech track and caption timing based on the generated audio.
+Set narration=auto on the video header or render with --narrate to generate speech during rendering. LessonSplice assigns installed voices in the system voice's language and gives each built-in character its own speaking pace. When there are fewer voices than characters, they share voices with different speaking paces. The resulting MP4 includes the speech track and caption timing based on the generated audio.
 
-~~~chalk
+~~~lesson
 video "Meet the cast" narration=auto
 cast pip nova
 scene hello
@@ -148,7 +148,7 @@ From Python, pass narration="auto" to Video or narrate=True to render. A custom 
 Use Video to build the same scene model in Python. Parameter names and defaults match the registry. Pass slot="left", dur=2 and parallel=True as keyword arguments.
 
 ~~~python
-from chalkcast import Video
+from lessonsplice import Video
 
 movie = Video("How Models Learn", theme="chalk")
 pip, nova = movie.cast("pip", "nova")
@@ -163,12 +163,12 @@ movie.validate()
 movie.render("out.mp4", quality="hd")
 ~~~
 
-## Extend Chalkcast
+## Extend LessonSplice
 
 Register a new character from a Python script before building the video. The builder supports body shapes robot, drop, owl, cat, jagged, cube, hiker, dot and round. Choose round or screen eyes and one of antenna, backpack, glasses, laptop, sparks, grid, stick, orbit or none. Supply a six-digit hex colour. The new character can use the shared moods and gestures. Run your own Python entry point for a custom cast.
 
 ~~~python
-from chalkcast import Video, build_character
+from lessonsplice import Video, build_character
 
 build_character("orbit", shape="round", color="#FFB7D0", accessory="antenna",
                 eyes="screen", role="A space-science guest")
@@ -180,13 +180,13 @@ with movie.scene("intro"):
 movie.render("orbit.mp4", quality="draft")
 ~~~
 
-To add a command, declare it in the registry with add, giving it a name, category, description, working example, typed parameters, and handler. A handler receives the argument dictionary and resolved object data. Return a Visual describing what to show. Register references using ref. For visual declarations, add a view or animation in the renderer. Add numerical checks when the command computes a value, and rebuild the reference with python -m chalkcast.docsgen --previews.
+To add a command, declare it in the registry with add, giving it a name, category, description, working example, typed parameters, and handler. A handler receives the argument dictionary and resolved object data. Return a Visual describing what to show. Register references using ref. For visual declarations, add a view or animation in the renderer. Add numerical checks when the command computes a value, and rebuild the reference with python -m lessonsplice.docsgen --previews.
 
 ## Recipes
 
 ### Show a short proof
 
-~~~chalk
+~~~lesson
 video "Solve a linear equation" theme=paper
 cast sage
 scene proof
@@ -201,7 +201,7 @@ scene proof
 
 ### Walk through an algorithm
 
-~~~chalk
+~~~lesson
 video "Find seven"
 cast byte
 scene search
@@ -211,7 +211,7 @@ scene search
 
 ### Explain an AI concept
 
-~~~chalk
+~~~lesson
 video "Softmax"
 cast nova
 scene logits
@@ -222,7 +222,7 @@ scene logits
 
 ### Make a vertical short
 
-~~~chalk
+~~~lesson
 video "Read a fraction" size=9:16 theme=neon
 cast pip sage
 scene part
@@ -233,7 +233,7 @@ scene part
 
 ## Troubleshooting
 
-- **unknown command 'plto'. Did you mean 'plot'?** Fix the spelling or run chalkcast list commands.
+- **unknown command 'plto'. Did you mean 'plot'?** Fix the spelling or run lessonsplice list commands.
 - **'eq' uses Typst math; write frac(a, b), not \frac{a}{b}.** Change the formula to Typst, or choose math=latex if your system has LaTeX and dvisvgm.
 - **unknown ID 'graph'. Create it earlier in this scene.** Check the spelling and cue order. Include it in scene keep if it was created in the preceding scene.
 - **binary search needs ascending values. Sort the input first.** Feed bsearch a sorted array.
@@ -263,7 +263,7 @@ video title [size=16:9] [theme=chalk] [math=typst] [captions=True] [music=""] [n
 | music | text | "" |
 | narration | off / auto | off |
 
-~~~chalk
+~~~lesson
 video "A short lesson"
 scene intro
 > A short lesson begins.
@@ -283,7 +283,7 @@ cast characters
 | --- | --- | --- |
 | characters | text | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 cast pip nova
 scene demo
@@ -305,7 +305,7 @@ scene name [keep=""]
 | name | ID | Required |
 | keep | text | "" |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene intro
 > This is a new scene.
@@ -326,7 +326,7 @@ voice character voice
 | character | ID | Required |
 | voice | text | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 voice pip "Voice name"
 scene demo
@@ -350,7 +350,7 @@ say text [actor=""] [mood=neutral] [audio=""]
 | mood | text | neutral |
 | audio | text | "" |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 pip [curious]: What happens next?
@@ -372,7 +372,7 @@ action actor action [target=""]
 | action | ID | Required |
 | target | text | "" |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 text diagram "Point here."
@@ -394,7 +394,7 @@ title id text
 | id | ID | Required |
 | text | text | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 title t "A smaller question"
@@ -415,7 +415,7 @@ text id text
 | id | ID | Required |
 | text | text | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 text t "One idea at a time."
@@ -436,7 +436,7 @@ bullets id text
 | id | ID | Required |
 | text | text | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 bullets b "Read|Run|Review"
@@ -458,7 +458,7 @@ callout id text [tone=note]
 | text | text | Required |
 | tone | note / tip / warning | note |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 callout c "Check the boundary" tone=warning
@@ -480,7 +480,7 @@ arrow id start end
 | start | text | Required |
 | end | text | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 arrow a "Input" "Output"
@@ -501,7 +501,7 @@ box id text
 | id | ID | Required |
 | text | text | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 box b "Hidden state"
@@ -522,7 +522,7 @@ table id text
 | id | ID | Required |
 | text | text | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 table t "Name|Value;A|12;B|8"
@@ -543,7 +543,7 @@ flowchart id text
 | id | ID | Required |
 | text | text | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 flowchart f "Read|Compute|Display"
@@ -563,7 +563,7 @@ highlight target
 | --- | --- | --- |
 | target | Existing visual ID | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 text a Look
@@ -585,7 +585,7 @@ morph source target
 | source | Existing visual ID | Required |
 | target | Existing visual ID | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 text a Start
@@ -607,7 +607,7 @@ zoom target
 | --- | --- | --- |
 | target | Existing visual ID | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 text a Detail
@@ -628,7 +628,7 @@ clear [target=all]
 | --- | --- | --- |
 | target | text | all |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 text a Temporary
@@ -649,7 +649,7 @@ wait seconds
 | --- | --- | --- |
 | seconds | positive number | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 wait 1
@@ -670,7 +670,7 @@ eq id text
 | id | ID | Required |
 | text | text | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 eq e "frac(a, b)"
@@ -691,7 +691,7 @@ step id text
 | id | ID | Required |
 | text | text | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 step s <<<
@@ -718,7 +718,7 @@ plot id expr [x=-5..5] [xlabel=x] [ylabel=y]
 | xlabel | text | x |
 | ylabel | text | y |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 plot g "(x-3)**2" x=-1..7
@@ -739,7 +739,7 @@ vector id values
 | id | ID | Required |
 | values | comma-separated numbers | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 vector v 3,2
@@ -760,7 +760,7 @@ matrix id values
 | id | ID | Required |
 | values | matrix rows separated by ; | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 matrix a "1,2;3,4"
@@ -782,7 +782,7 @@ matmul id a b
 | a | Existing visual ID (matrix / matmul) | Required |
 | b | Existing visual ID (matrix / matmul) | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 matrix a "1,2;3,4"
@@ -806,7 +806,7 @@ code id text [lang=python]
 | text | text | Required |
 | lang | Pygments language | python |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 code c lang=python <<<
@@ -830,7 +830,7 @@ run target [lines=""]
 | target | Existing visual ID (code) | Required |
 | lines | text | "" |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 code c lang=python <<<
@@ -855,7 +855,7 @@ terminal id text
 | id | ID | Required |
 | text | text | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 terminal t <<<
@@ -879,7 +879,7 @@ array id values
 | id | ID | Required |
 | values | comma-separated numbers | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 array a 2,4,8,16
@@ -900,7 +900,7 @@ tree id text
 | id | ID | Required |
 | text | text | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 tree t "root|left|right|leaf"
@@ -922,7 +922,7 @@ bsearch id values target
 | values | comma-separated numbers | Required |
 | target | finite number | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 bsearch b 1,3,5,7,9 7
@@ -943,7 +943,7 @@ neuralnet id sizes
 | id | ID | Required |
 | sizes | comma-separated numbers | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 neuralnet n 2,3,1
@@ -964,7 +964,7 @@ forward target inputs
 | target | Existing visual ID (neuralnet) | Required |
 | inputs | comma-separated numbers | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 neuralnet n 2,3,1
@@ -988,7 +988,7 @@ descend target [start=0.0] [lr=0.2] [steps=8]
 | lr | positive number | 0.2 |
 | steps | integer from 1 to 100 | 8 |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 plot g "(x-3)**2" x=-1..7
@@ -1010,7 +1010,7 @@ tokens id text
 | id | ID | Required |
 | text | text | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 tokens t "Models read tokens."
@@ -1034,7 +1034,7 @@ attend id text [queries=""] [keys=""] [illustrative=False]
 | keys | text | "" |
 | illustrative | true / false | False |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 attend a "we|read|books"
@@ -1056,7 +1056,7 @@ softmax id logits [temp=1.0]
 | logits | comma-separated numbers | Required |
 | temp | positive number | 1.0 |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 softmax s 2,1,0
@@ -1077,7 +1077,7 @@ image id file
 | id | ID | Required |
 | file | text | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 image i "assets/grid.png"
@@ -1099,7 +1099,7 @@ compare id left right
 | left | text | Required |
 | right | text | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 compare c "Training" "Inference"
@@ -1120,7 +1120,7 @@ timeline id text
 | id | ID | Required |
 | text | text | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 timeline t "Idea|Prototype|Launch"
@@ -1140,7 +1140,7 @@ focus target
 | --- | --- | --- |
 | target | Existing visual ID | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 text a Detail
@@ -1162,7 +1162,7 @@ transition [style=fade]
 | --- | --- | --- |
 | style | fade / cut | fade |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 transition dur=1
@@ -1183,7 +1183,7 @@ sfx file [volume=0.7]
 | file | text | Required |
 | volume | positive number | 0.7 |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 sfx "assets/tone.wav"
@@ -1204,7 +1204,7 @@ tangent target [at=0.0]
 | target | Existing visual ID (plot) | Required |
 | at | finite number | 0.0 |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 plot g "x**2"
@@ -1226,7 +1226,7 @@ area target x
 | target | Existing visual ID (plot) | Required |
 | x | range, e.g. -2..4 | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 plot g "x**2"
@@ -1249,7 +1249,7 @@ riemann target x [slices=8]
 | x | range, e.g. -2..4 | Required |
 | slices | integer from 1 to 100 | 8 |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 plot g "x**2"
@@ -1272,7 +1272,7 @@ limit id expr [at=0.0]
 | expr | text | Required |
 | at | finite number | 0.0 |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 limit l "(x**2-1)/(x-1)" at=1
@@ -1293,7 +1293,7 @@ numberline id values
 | id | ID | Required |
 | values | comma-separated numbers | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 numberline n -2,0,1,3
@@ -1314,7 +1314,7 @@ lintransform id values
 | id | ID | Required |
 | values | matrix rows separated by ; | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 lintransform t "1,1;0,1"
@@ -1336,7 +1336,7 @@ geometry id points [shape=polygon]
 | points | matrix rows separated by ; | Required |
 | shape | points / line / polygon / circle / angle | polygon |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 geometry g "0,0;3,0;1,2" shape=polygon
@@ -1358,7 +1358,7 @@ graph id nodes edges
 | nodes | text | Required |
 | edges | text | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 graph g "a|b|c|d" "a-b|b-c|b-d"
@@ -1381,7 +1381,7 @@ dist id values [mode=hist] [bins=5]
 | mode | hist / bell | hist |
 | bins | integer from 1 to 100 | 5 |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 dist h 1,1,2,3,5,5,5
@@ -1403,7 +1403,7 @@ prob_tree id p q
 | p | finite number | Required |
 | q | finite number | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 prob_tree p 0.6 0.25
@@ -1425,7 +1425,7 @@ diff id before after
 | before | text | Required |
 | after | text | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 diff d "x = 1" "x = 2"
@@ -1446,7 +1446,7 @@ vars id text
 | id | ID | Required |
 | text | text | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 vars v "count=0,total=0|count=1,total=3"
@@ -1468,7 +1468,7 @@ stack id values [ops=""]
 | values | comma-separated numbers | Required |
 | ops | text | "" |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 stack s 1,2 ops="push:3|pop"
@@ -1490,7 +1490,7 @@ queue id values [ops=""]
 | values | comma-separated numbers | Required |
 | ops | text | "" |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 queue q 1,2 ops="enqueue:3|dequeue"
@@ -1511,7 +1511,7 @@ linkedlist id text
 | id | ID | Required |
 | text | text | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 linkedlist l "head|A|B|null"
@@ -1533,7 +1533,7 @@ hashmap id keys [buckets=4]
 | keys | text | Required |
 | buckets | integer from 1 to 100 | 4 |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 hashmap h "ant|cat|dog" buckets=4
@@ -1554,7 +1554,7 @@ sort id values
 | id | ID | Required |
 | values | comma-separated numbers | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 sort s 8,2,4,1
@@ -1575,7 +1575,7 @@ recursion id n
 | id | ID | Required |
 | n | integer from 1 to 100 | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 recursion r 4
@@ -1596,7 +1596,7 @@ bigo id [n=16]
 | id | ID | Required |
 | n | integer from 1 to 100 | 16 |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 bigo b n=16
@@ -1618,7 +1618,7 @@ backprop target inputs expected
 | inputs | comma-separated numbers | Required |
 | expected | comma-separated numbers | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 neuralnet n 2,3,1
@@ -1640,7 +1640,7 @@ losscurve id values
 | id | ID | Required |
 | values | comma-separated numbers | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 losscurve l 4,2,1,0.6,0.4
@@ -1663,7 +1663,7 @@ embed id text points [illustrative=False]
 | points | matrix rows separated by ; | Required |
 | illustrative | true / false | False |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 embed e "tea|coffee|car" "0,0;1,0.3;3,2" illustrative=true
@@ -1685,7 +1685,7 @@ temperature id logits [temps=0.5..1..2]
 | logits | comma-separated numbers | Required |
 | temps | comma-separated numbers | (0.5, 1, 2) |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 temperature t 3,2,0 temps=0.5,1,2
@@ -1705,7 +1705,7 @@ transformer id
 | --- | --- | --- |
 | id | ID | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 transformer t
@@ -1727,7 +1727,7 @@ convolve id grid kernel
 | grid | matrix rows separated by ; | Required |
 | kernel | matrix rows separated by ; | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 convolve c "1,2,3;4,5,6;7,8,9" "1,0;0,-1"
@@ -1750,7 +1750,7 @@ decision_boundary id points weights [illustrative=False]
 | weights | comma-separated numbers | Required |
 | illustrative | true / false | False |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 decision_boundary d "0,0;2,1;1,3;-1,-1" 1,1,-2 illustrative=true
@@ -1773,7 +1773,7 @@ kmeans id points [k=2] [illustrative=False]
 | k | integer from 1 to 100 | 2 |
 | illustrative | true / false | False |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 kmeans k "0,0;1,1;3,3;4,4" k=2 illustrative=true
@@ -1794,7 +1794,7 @@ overfit id [seed=7]
 | id | ID | Required |
 | seed | integer from 1 to 100 | 7 |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 overfit o
@@ -1816,7 +1816,7 @@ confusion id truth pred
 | truth | comma-separated numbers | Required |
 | pred | comma-separated numbers | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 confusion c 0,1,1,0 0,1,0,0
@@ -1839,7 +1839,7 @@ diffusion id values [steps=4] [seed=3]
 | steps | integer from 1 to 100 | 4 |
 | seed | integer from 1 to 100 | 3 |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 diffusion d "0,0,0;0,1,0;0,0,0" steps=4
@@ -1861,7 +1861,7 @@ rag id query passages
 | query | text | Required |
 | passages | text | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 rag r "planet rings" "Saturn has rings|Mars is rocky|A planet orbits a star"
@@ -1881,7 +1881,7 @@ agent_loop id
 | --- | --- | --- |
 | id | ID | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 agent_loop a
@@ -1902,7 +1902,7 @@ gridworld id grid
 | id | ID | Required |
 | grid | text | Required |
 
-~~~chalk
+~~~lesson
 video "Command reference"
 scene demo
 gridworld g "S.#.|..#.|...G"

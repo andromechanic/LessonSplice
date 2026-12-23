@@ -1,9 +1,10 @@
 import pytest
 
-from chalkcast import Video
-from chalkcast.model import ScriptError
-from chalkcast.script import parse
-from chalkcast.validate import compile_movie
+from lessonsplice import Video
+from lessonsplice.cli import main
+from lessonsplice.model import ScriptError
+from lessonsplice.script import load, parse
+from lessonsplice.validate import compile_movie
 
 
 def test_shared_model():
@@ -14,6 +15,15 @@ def test_shared_model():
         pip.say("Hello.", mood="curious")
         nova.wave(parallel=True)
     assert video.model == parsed
+
+
+def test_new_script_extension_and_existing_paths(tmp_path):
+    stem = tmp_path / "demo"
+    assert main(["new", str(stem)]) == 0
+    script = stem.with_suffix(".lesson")
+    existing = stem.with_suffix(".chalk")
+    existing.write_bytes(script.read_bytes())
+    assert load(existing) == load(script)
 
 
 def test_errors_are_aggregated():

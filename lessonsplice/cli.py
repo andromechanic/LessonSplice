@@ -32,15 +32,15 @@ def doctor():
         with TemporaryDirectory() as directory:
             check_installation(directory)
     except Exception as error:
-        print(f"doctor: {error}. Install with python -m pip install chalkcast-video.", file=sys.stderr)
+        print(f"doctor: {error}. Install with python -m pip install lessonsplice.", file=sys.stderr)
         return 1
     print(f"Python {sys.version.split()[0]} | Manim {importlib.metadata.version('manim')} | Typst, fonts and H.264 OK")
     return 0
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="chalkcast")
-    parser.add_argument("--version", action="version", version=f"chalkcast {__version__}")
+    parser = argparse.ArgumentParser(prog="lessonsplice")
+    parser.add_argument("--version", action="version", version=f"lessonsplice {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("doctor", help="check the installation")
     new = sub.add_parser("new", help="write a starter script")
@@ -73,7 +73,7 @@ def main(argv=None):
         for issue in error.issues:
             print(f"{opts.script}:{issue.line}: {issue.message}", file=sys.stderr)
     except (ValueError, OSError, RuntimeError) as error:
-        print(f"chalkcast: {error}", file=sys.stderr)
+        print(f"lessonsplice: {error}", file=sys.stderr)
     return 1
 
 
@@ -82,7 +82,7 @@ def dispatch(opts):
     if name == "doctor":
         return doctor()
     if name == "new":
-        path = opts.name if opts.name.suffix else opts.name.with_suffix(".chalk")
+        path = opts.name if opts.name.suffix else opts.name.with_suffix(".lesson")
         with path.open("x", encoding="utf-8") as stream:
             stream.write(STARTER)
         print(path)

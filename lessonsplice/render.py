@@ -14,7 +14,7 @@ def check_installation(directory):
     from manim import MathTypst, Text, tempconfig
 
     with tempconfig({"media_dir": directory}):
-        Text("Chalkcast", font="sans-serif")
+        Text("LessonSplice", font="sans-serif")
         MathTypst("frac(1, 2)")
     av.Codec("libx264", "w")
 
@@ -80,7 +80,7 @@ def build_scene(movie, plans, fps, timings):
     stage = Stage.for_size(movie.size)
     palette = THEMES[movie.theme]
 
-    class ChalkcastScene(Scene):
+    class LessonSpliceScene(Scene):
         def construct(self):
             from .render_visuals import animate_visual
 
@@ -116,9 +116,9 @@ def build_scene(movie, plans, fps, timings):
         def reflow(self):
             for key, bounds in stage.positions(list(self.slots.items())).items():
                 mob = self.visuals[key]
-                if getattr(mob, "chalkcast_bounds", None) == bounds:
+                if getattr(mob, "lessonsplice_bounds", None) == bounds:
                     continue
-                mob.chalkcast_bounds = bounds
+                mob.lessonsplice_bounds = bounds
                 if not hasattr(mob, "intrinsic_size"):
                     mob.intrinsic_size = (mob.width, mob.height)
                 width, height = mob.intrinsic_size
@@ -208,7 +208,7 @@ def build_scene(movie, plans, fps, timings):
             from .render_visuals import animate_visual
             animate_visual(self, event, animations, seconds, palette)
 
-    return ChalkcastScene()
+    return LessonSpliceScene()
 
 
 def assigned_voice(movie, actor):
@@ -295,7 +295,7 @@ def render(movie, output, *, quality="hd", scene=None, keyframes=None, narrate=N
         timings, subtitles, frames, recordings, seconds = schedule(
             movie, plans, fps, directory, narrator, voices=voices)
         clips = []
-        cache_root = output.parent / ".chalkcast-cache"
+        cache_root = output.parent / ".lessonsplice-cache"
         if cache:
             cache_root.mkdir(exist_ok=True)
         for index, plan in enumerate(plans):
@@ -371,7 +371,7 @@ def character_sheet(output):
             def label(text, x, y, size, color):
                 self.add(Text(text, font="sans-serif", font_size=size, color=color).move_to((x, y, 0)))
 
-            label("Chalkcast cast", -width / 2 + 2.2, height / 2 - .42, 31, palette.text)
+            label("LessonSplice cast", -width / 2 + 2.2, height / 2 - .42, 31, palette.text)
             for column, mood in enumerate(MOODS):
                 x = -width / 2 + 2.2 + column * 1.4
                 label(mood.capitalize(), x, height / 2 - 1.03, 17, palette.muted)

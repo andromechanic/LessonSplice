@@ -4,9 +4,9 @@ import re
 
 import pytest
 
-from chalkcast.docsgen import generated_files, preview_reference
-from chalkcast.registry import COMMANDS
-from chalkcast.script import parse
+from lessonsplice.docsgen import generated_files, preview_reference
+from lessonsplice.registry import COMMANDS
+from lessonsplice.script import parse
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 
@@ -15,7 +15,7 @@ DOCS = Path(__file__).resolve().parents[1] / "docs"
 def test_generated_manual_examples(name):
     text = (DOCS / name).read_text(encoding="utf-8")
     assert text == generated_files(DOCS)[name]
-    examples = re.findall(r"(?ms)^~~~chalk\n(.*?)\n^~~~$", text)
+    examples = re.findall(r"(?ms)^~~~lesson\n(.*?)\n^~~~$", text)
     assert examples
     for script in examples:
         parse(script, DOCS)

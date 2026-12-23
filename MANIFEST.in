@@ -1,5 +1,5 @@
 include README.md LICENSE ACKNOWLEDGMENTS.md CHANGELOG.md CONTRIBUTING.md AGENTS.md SPEC.md
 recursive-include docs *.md *.png *.wav
-recursive-include examples *.chalk
+recursive-include examples *.lesson
 recursive-include skills *.md
 recursive-include tests *.py

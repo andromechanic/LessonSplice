@@ -343,10 +343,10 @@ def plot_note(target, text, theme):
 
 
 def attach_effect(target, overlay):
-    previous = getattr(target, "chalkcast_effect", None)
+    previous = getattr(target, "lessonsplice_effect", None)
     if previous is not None:
         target.remove(previous)
-    target.chalkcast_effect = overlay
+    target.lessonsplice_effect = overlay
     target.add(overlay)
 
 

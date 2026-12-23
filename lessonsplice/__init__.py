@@ -6,7 +6,7 @@ from .api import Video
 from .characters import build_character
 
 try:
-    __version__ = version("chalkcast-video")
+    __version__ = version("lessonsplice")
 except PackageNotFoundError:
     __version__ = "0+uninstalled"
 

@@ -2,9 +2,9 @@ import math
 
 import pytest
 
-from chalkcast import numerics as n
-from chalkcast.script import parse
-from chalkcast.validate import compile_movie
+from lessonsplice import numerics as n
+from lessonsplice.script import parse
+from lessonsplice.validate import compile_movie
 
 
 @pytest.mark.parametrize("expr", ["().__class__", "unknown(x)", "sin(x, x)", "(x for x in y)", "x[0]"])

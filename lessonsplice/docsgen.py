@@ -78,7 +78,7 @@ def generated_files(folder):
                 default = "Required" if parameter.default is MISSING else str(parameter.default) or '""'
                 lines.append(f"| {parameter.name} | {value_type.replace('|', '/')} | {default} |")
             lines.append("")
-        lines.extend(("~~~chalk", example_script(definition), "~~~", "",
+        lines.extend(("~~~lesson", example_script(definition), "~~~", "",
                       f"![{definition.name} example](previews/{definition.name}.png)"))
         sections.append("\n".join(lines))
     manual = manual_template.replace("<!-- CAST -->", cast).replace("<!-- COMMANDS -->", "\n\n".join(sections))
@@ -120,7 +120,7 @@ def preview_reference(folder, *, quality="draft"):
     output = folder / "previews"
     output.mkdir(parents=True, exist_ok=True)
     assets(folder)
-    movie = Movie("Chalkcast command reference", root=folder)
+    movie = Movie("LessonSplice command reference", root=folder)
     for definition in COMMANDS.values():
         example = parse(example_script(definition), folder)
         scene = example.scenes[0]
