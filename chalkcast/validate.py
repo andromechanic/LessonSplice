@@ -170,7 +170,23 @@ def compile_cue(movie, cue, objects):
     if cue.command in ("title", "text", "callout", "box") and len(args["text"]) > 420:
         raise ValueError("text cannot fit. Split it across smaller visuals")
     if cue.command == "image":
-        args["file"] = str(asset(movie.root, args["file"], IMAGE))
+        from PIL import Image, UnidentifiedImageError
+
+        path = asset(movie.root, args["file"], IMAGE)
+        try:
+            with Image.open(path, formats=("PNG", "JPEG", "WEBP")) as image:
+                image.verify()
+        except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
+            raise ValueError("use a valid PNG, JPEG or WebP image") from None
+        args["file"] = str(path)
+    if cue.command == "table":
+        rows = args["text"].split(";")
+        counts = [len(row.split("|")) for row in rows]
+        if len(set(counts)) != 1 or len(rows) > 12 or max(counts) > 8:
+            raise ValueError("use up to twelve rows with the same number of columns (maximum eight)")
+    if cue.command in ("flowchart", "bullets", "linkedlist", "timeline"):
+        from .commands import words
+        words(args["text"])
     if cue.command == "sfx":
         args["file"] = str(asset(movie.root, args["file"], AUDIO))
     visual = definition.handler(args, {key: obj.visual for key, obj in objects.items()})

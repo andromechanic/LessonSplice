@@ -37,18 +37,16 @@ def fmt(value):
 
 def matrix(values, theme, row_names=(), col_names=(), heat=False):
     if col_names:
-        values = (("", *col_names), *values)
+        values = (tuple(col_names), *values)
     if row_names:
         names = ("", *row_names) if col_names else row_names
         values = tuple((name, *row) for name, row in zip(names, values))
-        if col_names:
-            values = (values[0][1:], *values[1:])
     width = min(1.6, max(.64, .12 * max(len(fmt(v)) for row in values for v in row) + .25))
     height = .49
     grid = VGroup()
     for r, row in enumerate(values):
         for c, value in enumerate(row):
-            opacity = .1 + .75 * min(1, float(value)) if heat and isinstance(value, (int, float)) else 1
+            opacity = .1 + .75 * max(0, min(1, float(value))) if heat and isinstance(value, (int, float)) else 1
             color = theme.accent if heat and isinstance(value, (int, float)) else theme.panel
             cell = Rectangle(width=width, height=height, fill_color=color, fill_opacity=opacity,
                              stroke_color=theme.background, stroke_width=1.3)
@@ -154,7 +152,7 @@ def curve(points, axes, color, gap=math.inf):
     return strokes
 
 
-def plot(points, theme, xlabel="x", ylabel="y", series=()):
+def plot(points, theme, xlabel="x", ylabel="y", series=(), discontinuity=False):
     all_points = tuple(points) + tuple(point for line_points in series for point in line_points)
     xs = [x for x, y in all_points if y is not None]
     ys = [y for x, y in all_points if y is not None]
@@ -166,7 +164,8 @@ def plot(points, theme, xlabel="x", ylabel="y", series=()):
                 y_range=[bottom - ypad, top + ypad, max(.001, (top - bottom + 2*ypad)/5)],
                 x_length=5.65, y_length=2.8,
                 axis_config={"color": theme.muted, "include_ticks": False, "include_tip": False})
-    traces = VGroup(curve(points, axes, theme.accent, (top - bottom + ypad) * .45))
+    gap = (top - bottom + ypad) * .45 if discontinuity else math.inf
+    traces = VGroup(curve(points, axes, theme.accent, gap))
     for line_points, color in zip(series, (theme.alt, theme.warn, theme.muted)):
         traces.add(curve(line_points, axes, color))
     marks = VGroup()
@@ -259,7 +258,7 @@ def make_visual(visual, theme):
                                   for line in text.splitlines() if line.strip()))
             return derivation.arrange(DOWN, buff=.27, aligned_edge=LEFT)
         case "plot":
-            return plot(data["points"], theme)
+            return plot(data["points"], theme, discontinuity=True)
         case "vector":
             x, y = data["values"]
             view = plot(((0, 0), (x, y)), theme)
@@ -335,6 +334,12 @@ def animate_visual(scene, event, animations, seconds, theme):
             position = scene.content_rect(key)
             targets = [fit(binary_panel(data, theme, frame), position, max_scale=1.65) for frame in states]
             animations.append(timeline(mob, targets, seconds))
+        elif "frames" in data and data["frames"] or kind == "lintransform":
+            from .render import fit
+            states = data["frames"] if "frames" in data else (True, False)
+            position = scene.content_rect(key)
+            targets = [fit(extra_state(kind, data, frame, theme), position, max_scale=1.65) for frame in states]
+            animations.append(timeline(mob, targets, seconds))
         else:
             animations.append(FadeIn(mob, shift=.12 * UP, run_time=min(.4, seconds)))
         return
@@ -349,7 +354,7 @@ def animate_visual(scene, event, animations, seconds, theme):
             source = scene.visuals.pop(data["source"])
             scene.slots.pop(data["source"])
             animations.append(ReplacementTransform(source, target, run_time=min(.75, seconds)))
-        case "highlight" | "focus" | "zoom":
+        case "highlight" | "zoom":
             ratio = 1.08 if kind == "zoom" else 1
             animations.append(Indicate(target, color=theme.alt, scale_factor=ratio,
                                        run_time=min(seconds, .85)))
@@ -390,9 +395,277 @@ def animate_visual(scene, event, animations, seconds, theme):
             animate_extra(scene, event, target, animations, seconds, theme)
 
 
+def scatter(points, theme, *, groups=(), names=(), centers=(), weights=None):
+    canvas = plot(points, theme)
+    canvas[1].set_opacity(0)
+    colors = (theme.accent, theme.alt, theme.warn, theme.muted)
+    for i, (x, y) in enumerate(points):
+        color = colors[groups[i] % len(colors)] if groups else theme.accent
+        pt = Dot(canvas.axes.c2p(x, y), radius=.07, color=color)
+        canvas.add(pt)
+        if names:
+            canvas.add(label(names[i], theme, 18).next_to(pt, UP + RIGHT, buff=.04))
+    for i, center in enumerate(centers):
+        canvas.add(Circle(radius=.135, color=colors[i % len(colors)], stroke_width=3)
+                   .move_to(canvas.axes.c2p(*center)))
+    if weights:
+        a, b, c = weights
+        lowx, highx, _ = canvas.axes.x_range
+        lowy, highy, _ = canvas.axes.y_range
+        intersections = []
+        if b:
+            intersections.extend((x, -(a*x+c)/b) for x in (lowx, highx) if lowy <= -(a*x+c)/b <= highy)
+        if a:
+            intersections.extend((-(b*y+c)/a, y) for y in (lowy, highy) if lowx <= -(b*y+c)/a <= highx)
+        if len(intersections) > 1:
+            canvas.add(Line(*(canvas.axes.c2p(*point) for point in intersections[:2]), color=theme.warn))
+    return canvas
+
+
+def annotated(mob, note, theme):
+    return VGroup(mob, label(note, theme, 21, color=theme.muted, wrap=55)).arrange(DOWN, buff=.21)
+
+
+def geometry(data, theme):
+    points = data["points"]
+    raw = [np.array([x, y, 0.]) for x, y in points]
+    size = max(np.ptp(np.asarray(raw), axis=0))
+    vectors = [pt * (3.6 / size if size else 1) for pt in raw]
+    first = vectors[0]
+    dots = VGroup(*(Dot(pos, color=theme.accent, radius=.07) for pos in vectors))
+    match data["shape"]:
+        case "line":
+            shape = Line(first, vectors[1], color=theme.accent)
+        case "polygon":
+            shape = Polygon(*vectors, color=theme.accent, fill_color=theme.accent, fill_opacity=.16)
+        case "circle":
+            shape = Circle(radius=np.linalg.norm(vectors[1] - first), color=theme.accent).move_to(first)
+        case "angle":
+            from manim import Angle
+            a, vertex, b = vectors[:3]
+            first_line, second_line = Line(vertex, a, color=theme.accent), Line(vertex, b, color=theme.accent)
+            va, vb = a - vertex, b - vertex
+            cosine = float(np.dot(va, vb) / (np.linalg.norm(va) * np.linalg.norm(vb)))
+            degrees = math.degrees(math.acos(max(-1, min(1, cosine))))
+            angle = VGroup()
+            if 0.001 < degrees < 179.999:
+                if np.cross(va, vb)[2] < 0:
+                    first_line, second_line = second_line, first_line
+                angle.add(Angle(first_line, second_line, radius=.42, color=theme.alt))
+            shape = VGroup(first_line, second_line, angle)
+            return annotated(VGroup(shape, dots), f"{degrees:.2f}°", theme)
+        case _:
+            shape = VGroup()
+    return VGroup(shape, dots)
+
+
+def extra_state(kind, data, frame, theme):
+    match kind:
+        case "lintransform":
+            points = data["before" if frame else "after"]
+            max_length = max(1, *(abs(v) for line in data["after"] + data["before"] for point in line for v in point))
+            scale = 1.5 / max_length
+            colored = VGroup(*(Line((a[0]*scale, a[1]*scale, 0), (b[0]*scale, b[1]*scale, 0),
+                                    color=theme.alt if i in (2, 7) else theme.accent,
+                                    stroke_width=2) for i, (a, b) in enumerate(points)))
+            return annotated(colored, "Original grid" if frame else "Transformed grid", theme)
+        case "stack" | "queue":
+            values, detail = frame
+            if kind == "stack" and values:
+                cells = VGroup(*(card(label(fmt(value), theme, 26), theme, True)
+                                 for value in reversed(values))).arrange(DOWN, buff=.07)
+            else:
+                cells = sequence(values, theme) if values else card(label("Empty", theme), theme)
+            order = "Top first" if kind == "stack" else "Front to back"
+            return annotated(cells, f"{order}  ·  {detail}", theme)
+        case "sort":
+            values, active = frame
+            return annotated(sequence(values, theme, index=True, active=active), "Insertion sort", theme)
+        case "vars" | "recursion":
+            return card(label(frame, theme, 32, mono=True, wrap=40), theme, True)
+        case "temperature":
+            temp, values = frame
+            names = tuple(f"logit {fmt(value)}" for value in data["logits"])
+            return annotated(bars(values, names, theme), f"Temperature {fmt(temp)}", theme)
+        case "kmeans":
+            centers, groups = frame
+            canvas = scatter(data["points"], theme, groups=groups, centers=centers)
+            return annotated(canvas, "Illustrative points" if data["illustrative"] else "Cluster centroids circled", theme)
+        case "diffusion":
+            alpha, values = frame
+            return annotated(matrix(values, theme, heat=True),
+                             f"Illustrative noise  ·  signal weight α = {fmt(alpha)}", theme)
+        case "gridworld":
+            grid = matrix(tuple(tuple(row) for row in data["rows"]), theme)
+            width = len(data["rows"][0])
+            for x, y in frame:
+                grid[y*width+x][0].set_fill(theme.accent, opacity=.48)
+            detail = f"Shortest path  ·  {len(frame)-1} moves" if frame else "No route between S and G"
+            return annotated(grid, detail, theme)
+        case _:
+            raise ValueError(f"no frames for {kind}")
+
+
 def extra_visual(visual, theme):
-    raise ValueError(f"no view for {visual.kind}")
+    kind, data = visual.kind, visual.data
+    if data.get("frames"):
+        return extra_state(kind, data, data["frames"][0], theme)
+    match kind:
+        case "image":
+            from PIL import Image
+
+            with Image.open(data["file"], formats=("PNG", "JPEG", "WEBP")) as image:
+                image.thumbnail((1920, 1920))
+                pixels = np.asarray(image.convert("RGBA"))
+            return ImageMobject(pixels)
+        case "compare":
+            return VGroup(*(card(label(data[key], theme, 30, wrap=24), theme, True)
+                            for key in ("left", "right"))).arrange(RIGHT, buff=.35)
+        case "timeline" | "linkedlist":
+            return flow(split_labels(data["text"]), theme)
+        case "numberline":
+            from manim import NumberLine
+            values = data["values"]
+            lo, hi = min(values) - 1, max(values) + 1
+            axis = NumberLine(x_range=[lo, hi, (hi-lo)/5], length=5,
+                              include_tip=True, include_ticks=False, color=theme.muted)
+            marks = VGroup()
+            for i, value in enumerate(sorted(set(values))):
+                dot = Dot(axis.n2p(value), color=theme.accent)
+                marks.add(dot, label(fmt(value), theme, 20).next_to(dot, UP if i % 2 == 0 else DOWN, buff=.12))
+            return VGroup(axis, marks)
+        case "limit":
+            view = matrix(data["values"], theme, col_names=("ε", "left", "right"))
+            return annotated(view, f"Approaching x = {fmt(data['at'])}", theme)
+        case "lintransform":
+            return extra_state(kind, data, True, theme)
+        case "geometry":
+            return geometry(data, theme)
+        case "graph":
+            return graph(data["labels"], data["edges"], theme)
+        case "dist":
+            if "points" in data:
+                return plot(data["points"], theme, ylabel="density")
+            return bars(data["counts"], data["labels"], theme)
+        case "prob_tree":
+            p, q = data["p"], data["q"]
+            nodes = ("Start", f"{p:.2f}", f"{1-p:.2f}", *(f"{v:.2f}" for v in data["leaves"]))
+            return annotated(graph(nodes, ((0, 1), (0, 2), (1, 3), (1, 4), (2, 5), (2, 6)), theme,
+                                   ((0, 1.2, 0), (-1.2, 0, 0), (1.2, 0, 0),
+                                    (-1.8, -1.2, 0), (-.6, -1.2, 0), (.6, -1.2, 0), (1.8, -1.2, 0))),
+                             f"Independent trials  ·  second success p = {q:.2f}", theme)
+        case "diff":
+            lines = VGroup(*(label(line, theme, 27, mono=True,
+                                   color=theme.warn if line.startswith("-") else
+                                   theme.accent if line.startswith("+") else theme.text)
+                             for line in data["lines"])).arrange(DOWN, aligned_edge=LEFT, buff=.09)
+            return card(lines, theme)
+        case "stack" | "queue":
+            return extra_state(kind, data, (data["values"], "Initial state"), theme)
+        case "hashmap":
+            return annotated(matrix(data["values"], theme, col_names=("Bucket", "Keys")),
+                             "Illustrative hash  ·  sum of UTF-8 bytes modulo bucket count", theme)
+        case "bigo":
+            return annotated(plot(data["points"], theme, xlabel="n", ylabel="cost", series=data["series"]),
+                             "1 · log₂ n · n · n²  (constant, logarithmic, linear, quadratic)", theme)
+        case "losscurve":
+            return plot(data["points"], theme, xlabel="step", ylabel="loss")
+        case "embed":
+            canvas = scatter(data["points"], theme, names=split_labels(data["text"]))
+            return annotated(canvas, "Illustrative embeddings" if data["illustrative"] else "Supplied embeddings", theme)
+        case "transformer":
+            return flow(("Input", "Self-attention", "Add + norm", "Feed-forward", "Add + norm"), theme)
+        case "convolve":
+            panels = []
+            for name, key in (("Input", "grid"), ("Kernel", "kernel"), ("Output", "values")):
+                panels.append(annotated(matrix(data[key], theme), name, theme))
+            return VGroup(*panels).arrange(RIGHT, buff=.3)
+        case "decision_boundary":
+            canvas = scatter(data["points"], theme, groups=data["groups"], weights=data["weights"])
+            return annotated(canvas, "Illustrative points" if data["illustrative"] else "Linear classifier", theme)
+        case "overfit":
+            canvas = plot(data["points"], theme, series=data["series"])
+            canvas.add(*(Dot(canvas.axes.c2p(*point), radius=.07, color=theme.warn) for point in data["sample"]))
+            return annotated(canvas, "Illustrative data  ·  truth, interpolant and noisy samples", theme)
+        case "confusion":
+            view = matrix(data["values"], theme, data["labels"], data["labels"])
+            return annotated(view, f"Truth by predicted class  ·  accuracy {data['accuracy']:.1%}", theme)
+        case "rag":
+            ranking = matrix(tuple((item, fmt(score)) for item, score in data["ranked"]), theme,
+                             col_names=("Passage", "Similarity"))
+            stages = flow(("Query", "Retrieve", "Build prompt"), theme)
+            return VGroup(stages, ranking).arrange(DOWN, buff=.36)
+        case "agent_loop":
+            return flow(("Observe", "Decide", "Act", "Check"), theme, cycle=True)
+        case "gridworld":
+            return extra_state(kind, data, (), theme)
+        case _:
+            raise ValueError(f"no view for {kind}")
 
 
 def animate_extra(scene, event, target, animations, seconds, theme):
-    raise ValueError(f"no animation for {event.visual.kind}")
+    kind, data = event.visual.kind, event.visual.data
+    match kind:
+        case "focus":
+            for mob in scene.visuals.values():
+                if mob is not target:
+                    original = mob.copy()
+                    dimmed = mob.copy().set_opacity(.24)
+                    animations.append(Succession(Transform(mob, dimmed, run_time=seconds*.22),
+                                                 Wait(seconds*.56),
+                                                 Transform(mob, original, run_time=seconds*.22)))
+        case "transition":
+            if data["style"] == "fade":
+                from manim import config
+                curtain = Rectangle(width=config.frame_width, height=config.frame_height,
+                                    stroke_width=0, fill_color=theme.background, fill_opacity=1)
+                curtain.set_z_index(20)
+                animations.append(Succession(FadeIn(curtain, run_time=seconds/2),
+                                             FadeOut(curtain, run_time=seconds/2)))
+        case "tangent" | "area" | "riemann":
+            axes = target.axes
+            x0, x1, _ = axes.x_range
+            y0, y1, _ = axes.y_range
+            base = max(y0, min(0, y1))
+            if kind == "tangent":
+                x, y = data["point"]
+                slope = data["slope"]
+                a, b = max(x0, x - (x1-x0)*.26), min(x1, x + (x1-x0)*.26)
+                if slope:
+                    limits = sorted((x+(y0-y)/slope, x+(y1-y)/slope))
+                    a, b = max(a, limits[0]), min(b, limits[1])
+                overlay = VGroup(Line(axes.c2p(a, y+(a-x)*slope), axes.c2p(b, y+(b-x)*slope), color=theme.alt),
+                                 Dot(axes.c2p(x, y), color=theme.alt))
+                note = f"slope ≈ {fmt(slope)}"
+            elif kind == "area":
+                points = data["points"]
+                vertices = [axes.c2p(points[0][0], base), *(axes.c2p(x, y) for x, y in points),
+                            axes.c2p(points[-1][0], base)]
+                overlay = VGroup(Polygon(*vertices, color=theme.alt, stroke_width=1,
+                                         fill_color=theme.alt, fill_opacity=.24))
+                note = f"signed area ≈ {fmt(data['area'])}"
+            else:
+                overlay = VGroup(*(Polygon(axes.c2p(x, base), axes.c2p(x+width, base),
+                                           axes.c2p(x+width, y), axes.c2p(x, y), color=theme.alt,
+                                           stroke_width=1, fill_color=theme.alt, fill_opacity=.25)
+                                   for x, width, y in data["rectangles"]))
+                note = f"midpoint sum = {fmt(data['area'])}"
+            overlay.add(label(note, theme, 22, color=theme.alt).next_to(axes.get_top(), DOWN, buff=.1))
+            target.add(overlay)
+            animations.append(FadeIn(overlay, run_time=min(.55, seconds)))
+        case "backprop":
+            note = label(f"Illustrative weights · loss {fmt(data['loss'])}", theme, 20, color=theme.warn)
+            note.next_to(target, UP, buff=.07)
+            states = []
+            for i, gradients in enumerate(data["frames"]):
+                layer = target.layers[-i-1]
+                mark = SurroundingRectangle(layer, color=theme.alt, buff=.07, stroke_width=2)
+                magnitude = max(abs(value) for row in gradients for value in row)
+                values = label(f"max |gradient| = {fmt(magnitude)}", theme, 19, color=theme.alt)
+                values.next_to(target, DOWN, buff=.09)
+                states.append(VGroup(mark, values, note.copy()))
+            overlay = states[0].copy()
+            target.add(overlay)
+            animations.append(timeline(overlay, states, seconds))
+        case _:
+            raise ValueError(f"no animation for {kind}")

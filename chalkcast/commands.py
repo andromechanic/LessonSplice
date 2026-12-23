@@ -207,3 +207,6 @@ add("attend", A, "Compute scaled dot-product attention from token vectors.",
     'attend a "we|read|books"', ID, P("text"), P("queries", str, ""), P("keys", str, ""), handler=attend)
 add("softmax", A, "Convert logits to probabilities.", "softmax s 2,1,0",
     ID, P("logits", nums), P("temp", positive, 1.0), handler=probability)
+
+# Import after category and shared helper declarations.
+from . import extra_commands as _extra_commands

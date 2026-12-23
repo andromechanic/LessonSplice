@@ -34,3 +34,22 @@ def test_search_and_forward():
     assert trace == ((0, 2, 4, "right"), (3, 3, 4, "found"))
     assert n.binary_search((1, 3, 5), 2)[0] is None
     assert n.forward((((1, -1),),), (1, 1)) == ((1, 1), (.5,))
+
+
+def test_sort_convolution_and_clusters():
+    assert n.insertion_sort((3, 2, 1))[-1] == ((1, 2, 3), 0)
+    assert n.convolution(((1, 2, 3), (4, 5, 6)), ((1, -1),)) == ((-1, -1), (-1, -1))
+    centers, labels = n.cluster(((0, 0), (4, 4), (1, 1), (5, 5)), 2)[-1]
+    assert centers == ((.5, .5), (4.5, 4.5))
+    assert labels == (0, 1, 0, 1)
+
+
+def test_gradient_agrees_with_squared_loss_difference():
+    weights = (((.4, -.1),),)
+    inputs = (.5, 2)
+    target = (1,)
+    loss, gradients = n.backprop(weights, n.forward(weights, inputs), target)
+    h = .000001
+    perturbed = (((.4 + h, -.1),),)
+    changed, _ = n.backprop(perturbed, n.forward(perturbed, inputs), target)
+    assert gradients[0][0][0] == pytest.approx((changed - loss) / h, rel=1e-5)
