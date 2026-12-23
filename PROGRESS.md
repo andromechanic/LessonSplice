@@ -2,3 +2,4 @@
 
 - Milestone 1 verified on Windows with Python 3.14.6. Editable install and doctor passed inside a fresh venv. The Manim/Typst setup clip decoded to 30 frames and its final frame was inspected.
 - Milestone 2 verified. Three tests passed, including shared script and API cue data and aggregated diagnostics. Inspected the draft dialogue contact sheet for Pip, Nova, captions, and the parallel gesture.
+- Milestone 3 verified. Rendered and inspected the 96-cell character sheet. All eight characters and twelve moods appear, with shared rig parts and vector accessories.

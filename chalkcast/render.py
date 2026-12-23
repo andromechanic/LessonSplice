@@ -71,7 +71,8 @@ def write_captions(path, captions):
 
 
 def build_scene(movie, plans, fps, captions, keyframes):
-    from manim import FadeIn, FadeOut, Scene, Text, VGroup
+    from manim import FadeIn, FadeOut, Scene, Text
+    import numpy as np
 
     from .characters import CHARACTERS
     from .render_cast import Rig, perform
@@ -89,7 +90,7 @@ def build_scene(movie, plans, fps, captions, keyframes):
                 self.visuals = {}
                 self.slots = {}
                 self.caption = None
-                self.add(fit(Text(movie.title, color=palette.text, font_size=38,
+                self.add(fit(Text(movie.title, font="sans-serif", color=palette.text, font_size=38,
                                   weight="BOLD"), stage.header))
                 for key, obj in plan.initial.items():
                     self.insert(key, obj.visual, obj.slot)
@@ -143,6 +144,16 @@ def build_scene(movie, plans, fps, captions, keyframes):
                     self.visual_action(event, animations, seconds)
             self.reflow()
             actor_names = [actor for actor, (_, visible) in self.actor_states.items() if visible]
+            for name in actor_names.copy():
+                gesture = actions.get(name, {})
+                if gesture.get("action") == "move":
+                    actor_names.remove(name)
+                    target = gesture.get("target")
+                    if target == "left" or target in self.visuals and self.visuals[target].get_x() < 0:
+                        actor_names.insert(0, name)
+                    else:
+                        actor_names.append(name)
+            previous = dict(self.actors)
             for name, rig in self.actors.items():
                 if name not in actor_names and name in actions and actions[name]["action"] == "exit":
                     animations.append(FadeOut(rig, run_time=min(seconds, .45)))
@@ -160,7 +171,13 @@ def build_scene(movie, plans, fps, captions, keyframes):
                 rig = fit(Rig(CHARACTERS[name], mood, gaze, action.get("action", "")), bounds)
                 self.actors[name] = rig
                 self.add(rig)
-                animations.append(perform(rig, seconds, name in speaking, action.get("action", "")))
+                dest = np.asarray(bounds.center)
+                if action.get("action") == "move" and name in previous:
+                    rig.move_to(previous[name].get_center())
+                if name not in previous and name not in speaking and action.get("action") in {"enter", "show"}:
+                    animations.append(FadeIn(rig))
+                else:
+                    animations.append(perform(rig, seconds, name in speaking, action.get("action", ""), dest))
             if self.caption is not None:
                 self.remove(self.caption)
                 self.caption = None
@@ -170,7 +187,7 @@ def build_scene(movie, plans, fps, captions, keyframes):
                 if movie.captions:
                     chars = max(23, int(stage.width * 7))
                     self.caption = fit(Text("\n".join(fill(line, chars) for line in lines),
-                                            color=palette.text, font_size=30), stage.captions)
+                                            font="sans-serif", color=palette.text, font_size=30), stage.captions)
                     self.add(self.caption)
             if animations:
                 self.play(*animations, run_time=seconds)
@@ -238,4 +255,48 @@ def preview(movie, output):
             sheet.paste(thumb, (8 + (index % columns) * (width + 8),
                                 8 + (index // columns) * (height + 8)))
         sheet.save(output)
+    return output
+
+
+def character_sheet(output):
+    from manim import Rectangle, Scene, Text, VGroup, tempconfig
+
+    from .characters import CHARACTERS, MOODS
+    from .layout import Rect
+    from .render_cast import Rig
+
+    palette = THEMES["chalk"]
+    characters = tuple(CHARACTERS.values())
+    output = Path(output).resolve()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    columns = len(MOODS)
+    width, height = 2.05 + columns * 1.4, 1.9 + len(characters) * 1.23
+
+    class Sheet(Scene):
+        def construct(self):
+            def label(text, x, y, size, color):
+                self.add(Text(text, font="sans-serif", font_size=size, color=color).move_to((x, y, 0)))
+
+            label("Chalkcast cast", -width / 2 + 2.2, height / 2 - .42, 31, palette.text)
+            for column, mood in enumerate(MOODS):
+                x = -width / 2 + 2.2 + column * 1.4
+                label(mood.capitalize(), x, height / 2 - 1.03, 17, palette.muted)
+                for row, character in enumerate(characters):
+                    y = height / 2 - 1.8 - row * 1.23
+                    tile = Rectangle(width=1.34, height=1.16, stroke_width=0,
+                                     fill_color=palette.panel, fill_opacity=.72).move_to((x, y, 0))
+                    self.add(tile, fit(Rig(character, mood), Rect(x, y, 1.05, .97)))
+                    if column == 0:
+                        label(character.name.title(), -width / 2 + .74, y, 21, palette.text)
+            self.wait(1)
+
+    with TemporaryDirectory(dir=output.parent) as directory:
+        temporary = Path(directory) / output.name
+        options = {"media_dir": directory, "images_dir": directory, "output_file": str(temporary),
+                   "frame_width": width, "frame_height": height, "pixel_width": round(width * 136),
+                   "pixel_height": round(height * 136), "save_last_frame": True, "write_to_movie": False,
+                   "background_color": palette.background, "progress_bar": "none", "verbosity": "ERROR"}
+        with tempconfig(options):
+            Sheet().render()
+        temporary.replace(output)
     return output
