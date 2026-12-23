@@ -20,7 +20,8 @@ add("video", "Script", "Set the title and video options.", 'video "A short lesso
     P("size", choice("16:9", "9:16", "1:1"), "16:9"),
     P("theme", choice("chalk", "paper", "neon"), "chalk"),
     P("math", choice("typst", "latex"), "typst"),
-    P("captions", boolean, True), P("music", str, ""), creates=False)
+    P("captions", boolean, True), P("music", str, ""),
+    P("narration", choice("off", "auto"), "off"), creates=False)
 add("cast", "Script", "Declare actors used in the video.", "cast pip nova",
     P("characters"), creates=False)
 add("scene", "Script", "Start a scene and optionally retain objects.", "scene intro",

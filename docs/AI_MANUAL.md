@@ -6,6 +6,8 @@ Write a small .chalk file. Run chalkcast validate FILE, fix every reported line,
 
 Start video "Title" [size=16:9|9:16|1:1] [theme=chalk|paper|neon] [math=typst|latex]. Optional cast lists actor IDs. A scene ID starts clean. Add keep=a,b to inherit visual IDs from the previous scene. One cue per line, indentation optional. # starts a comment at the start of a line.
 
+Set narration=auto on the video or render with --narrate to generate speech and assign cast voices automatically. Use voice ACTOR "Installed name" only to override an assignment.
+
 Speech is actor [mood]: Words. Omit the mood for neutral. > Words narrates. actor.action [target] gestures. Actors enter automatically. & before a cue makes it share the previous beat. Add dur=3 for seconds. Quoted arguments may contain spaces and equals signs. @left, @right, @top or @center places a visual. For a multiline argument, put <<< last on the command line and >>> alone after the content. For a recording, end a speech line with audio="local.wav".
 
 Use fresh visual IDs and define references before using them. Use | for labelled items, , for numbers, ; between matrix rows, -2..4 for ranges. Quote multiword text. Default timing gives speech about 2.8 words a second. Keep each scene to six visuals. Write .chalk instead of Python, rely on defaults, call help only for an unfamiliar command, and edit only failing lines. Aim for 600 tokens per minute.
@@ -27,7 +29,7 @@ Typst math takes no dollar delimiters. Use frac(a, b), sqrt(x), x^2, w_(i), sum_
 Square brackets mark optional parameters. Visual declarations start with a new ID. Use chalkcast help COMMAND for a worked example.
 
 ~~~text
-video title [size=16:9] [theme=chalk] [math=typst] [captions=True] [music=""]
+video title [size=16:9] [theme=chalk] [math=typst] [captions=True] [music=""] [narration=off]
 cast characters
 scene name [keep=""]
 voice character voice

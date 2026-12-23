@@ -1,0 +1,65 @@
+name: Tests and distributions
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python: '3.12'
+          - os: macos-latest
+            python: '3.14'
+          - os: windows-latest
+            python: '3.11'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - name: Install Linux rendering libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libcairo2-dev libpango1.0-dev fonts-dejavu-core
+      - name: Install macOS rendering libraries
+        if: runner.os == 'macOS'
+        run: brew install cairo pango pkgconf
+      - name: Install Chalkcast
+        run: python -m pip install ".[test]"
+      - run: chalkcast doctor
+      - run: python -m pytest
+      - name: Build and check distributions
+        if: runner.os == 'Linux'
+        run: |
+          python -m pip install ".[release]"
+          python -m build
+          python -m twine check --strict dist/*
+      - name: Render with the installed wheel
+        if: runner.os == 'Linux'
+        working-directory: ${{ runner.temp }}
+        shell: bash
+        run: |
+          python -m venv wheel-check
+          wheel-check/bin/python -m pip install "$GITHUB_WORKSPACE"/dist/*.whl
+          wheel-check/bin/chalkcast --version
+          wheel-check/bin/chalkcast doctor
+          wheel-check/bin/chalkcast new smoke
+          wheel-check/bin/chalkcast render smoke.chalk -q draft --no-cache
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Linux'
+        with:
+          name: chalkcast-distributions
+          path: dist/
+          if-no-files-found: error

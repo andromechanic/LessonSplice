@@ -129,7 +129,19 @@ Captions appear by default. Set captions=false to keep the frame free of burned-
 
 For a recording, add audio="relative/path.wav" at the end of the spoken line. For background music use music="relative/path.wav" on the header. It repeats quietly under the video. Use sfx "relative/path.wav" for individual sounds. WAV, MP3, OGG, FLAC, AIFF, and M4A are accepted. Supply audio and images from within the script's folder. You choose the files and their usage rights.
 
-For offline speech, render with --narrate. Windows uses the installed System.Speech voices. On macOS and Linux, install the adapter with python -m pip install -e ".[voice]". It uses system voices through pyttsx3 2.99, which is MPL-2.0 licensed. macOS uses the native speech service and Linux needs eSpeak. The optional voice declaration chooses an installed voice by name or ID. Explicit recordings take precedence. You can also pass a custom narrator from Python. Its synthesize(text, voice, output) method writes a recording and returns its Path.
+Set narration=auto on the video header or render with --narrate to generate speech during rendering. Chalkcast assigns installed voices in the system voice's language and gives each built-in character its own speaking pace. When there are fewer voices than characters, they share voices with different speaking paces. The resulting MP4 includes the speech track and caption timing based on the generated audio.
+
+~~~chalk
+video "Meet the cast" narration=auto
+cast pip nova
+scene hello
+  pip [curious]: Can we talk through the next step?
+  nova: Yes. I'll explain it while you watch.
+~~~
+
+Windows uses its installed System.Speech voices. On macOS and Linux, install the adapter with python -m pip install -e ".[voice]". It uses system voices through pyttsx3 2.99, which is MPL-2.0 licensed. macOS uses the native speech service and Linux needs eSpeak. The optional voice declaration overrides the automatic assignment by installed name or ID, and an audio= recording overrides speech generation for its line. Use --no-narrate to disable generated speech for a render.
+
+From Python, pass narration="auto" to Video or narrate=True to render. A custom narrator can still be passed to render. Its synthesize(text, voice, output) method writes a recording and returns its Path.
 
 ## Python API
 
@@ -238,7 +250,7 @@ The following examples and signatures come from the registry. Each image shows a
 Set the title and video options.
 
 ~~~text
-video title [size=16:9] [theme=chalk] [math=typst] [captions=True] [music=""]
+video title [size=16:9] [theme=chalk] [math=typst] [captions=True] [music=""] [narration=off]
 ~~~
 
 | Parameter | Type | Default |
@@ -249,6 +261,7 @@ video title [size=16:9] [theme=chalk] [math=typst] [captions=True] [music=""]
 | math | typst / latex | typst |
 | captions | true / false | True |
 | music | text | "" |
+| narration | off / auto | off |
 
 ~~~chalk
 video "A short lesson"

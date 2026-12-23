@@ -35,6 +35,7 @@ class Movie:
     scenes: list[Scene] = field(default_factory=list)
     voices: dict[str, str] = field(default_factory=dict)
     root: Path = field(default_factory=Path.cwd)
+    narration: str = "off"
 
 
 @dataclass(frozen=True)

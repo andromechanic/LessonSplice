@@ -11,7 +11,7 @@ from chalkcast.script import parse
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 
 
-@pytest.mark.parametrize("name", ("MANUAL.md", "AI_MANUAL.md"))
+@pytest.mark.parametrize("name", ("MANUAL.md", "AI_MANUAL.md", "PYPI.md"))
 def test_generated_manual_examples(name):
     text = (DOCS / name).read_text(encoding="utf-8")
     assert text == generated_files(DOCS)[name]

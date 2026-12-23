@@ -4,8 +4,10 @@ import argparse
 import importlib.metadata
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 from textwrap import dedent
 
+from . import __version__
 from .characters import CHARACTERS, MOODS, SHARED
 from .layout import THEMES
 from .model import ScriptError
@@ -21,7 +23,6 @@ STARTER = dedent('''\
       pip [curious]: Where should we start?
       nova: With a question we can answer together.
     ''')
-from tempfile import TemporaryDirectory
 
 
 def doctor():
@@ -31,7 +32,7 @@ def doctor():
         with TemporaryDirectory() as directory:
             check_installation(directory)
     except Exception as error:
-        print(f"doctor: {error}. Install with python -m pip install -e .", file=sys.stderr)
+        print(f"doctor: {error}. Install with python -m pip install chalkcast-video.", file=sys.stderr)
         return 1
     print(f"Python {sys.version.split()[0]} | Manim {importlib.metadata.version('manim')} | Typst, fonts and H.264 OK")
     return 0
@@ -39,6 +40,7 @@ def doctor():
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="chalkcast")
+    parser.add_argument("--version", action="version", version=f"chalkcast {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("doctor", help="check the installation")
     new = sub.add_parser("new", help="write a starter script")
@@ -51,7 +53,11 @@ def main(argv=None):
         if name == "render":
             tool.add_argument("-q", "--quality", choices=("draft", "hd", "4k"), default="hd")
             tool.add_argument("--scene")
-            tool.add_argument("--narrate", action="store_true")
+            speech = tool.add_mutually_exclusive_group()
+            speech.add_argument("--narrate", action="store_true", default=None,
+                                help="generate offline speech and assign voices to the cast")
+            speech.add_argument("--no-narrate", dest="narrate", action="store_false",
+                                help="skip generated speech even when the script enables it")
             tool.add_argument("--no-cache", action="store_true")
     listing = sub.add_parser("list")
     listing.add_argument("category", nargs="?", default="commands",

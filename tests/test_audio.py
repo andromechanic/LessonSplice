@@ -2,6 +2,8 @@ import wave
 
 import av
 
+from chalkcast import audio
+from chalkcast.cli import main
 from chalkcast.render import render
 from chalkcast.script import parse
 
@@ -32,3 +34,47 @@ scene b
         assert len(media.streams.audio) == 1
         codec = media.streams.video[0].codec_context
         assert codec.width == codec.height == 480
+
+
+def test_voice_pool_stays_in_default_language():
+    voices = [("system", [b"\x05en-US"]), ("second", ["en_GB"]), ("french", ["fr"])]
+    assert audio.same_language_voices("system", voices) == ("system", "second")
+
+
+def test_automatic_voices_are_muxed_and_follow_render_options(tmp_path, monkeypatch):
+    calls = []
+
+    class TestNarrator(audio.OfflineNarrator):
+        def __init__(self):
+            self._windows = True
+
+        def _windows_voices(self):
+            return "first", [("first", ["en-US"]), ("second", ["en-GB"])]
+
+        def synthesize(self, text, voice, output):
+            calls.append((text, voice))
+            with wave.open(str(output), "wb") as stream:
+                stream.setparams((1, 2, 8000, 0, "NONE", "not compressed"))
+                stream.writeframes(bytes(6400))
+            return output
+
+    monkeypatch.setattr(audio, "OfflineNarrator", TestNarrator)
+    script = tmp_path / "lesson.chalk"
+    script.write_text(
+        'video "Sound" narration=auto\ncast pip nova sage\nvoice sage "My voice"\n'
+        'scene first\npip: Hello!\nscene second\nnova: Hello!\nsage: Welcome!\n',
+        encoding="utf-8",
+    )
+    output = tmp_path / "video.mp4"
+    args = ["render", str(script), "--scene", "second", "-q", "draft", "-o", str(output)]
+    assert main(args) == 0
+    assert calls == [("Hello!", audio.VoiceProfile("second", 0)), ("Welcome!", "My voice")]
+    with av.open(str(output)) as media:
+        assert len(media.streams.audio) == 1
+    assert "00:00:00,000 --> 00:00:00,600" in output.with_suffix(".srt").read_text()
+
+    calls.clear()
+    assert main([*args, "--no-narrate"]) == 0
+    assert not calls
+    with av.open(str(output)) as media:
+        assert not media.streams.audio

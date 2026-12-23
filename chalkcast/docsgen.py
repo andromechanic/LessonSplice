@@ -4,7 +4,9 @@ import argparse
 from array import array
 import math
 from pathlib import Path
+import re
 from tempfile import TemporaryDirectory
+import tomllib
 import wave
 
 from .characters import CHARACTERS
@@ -19,6 +21,23 @@ TYPES = {
     "interval": "range, e.g. -2..4", "nums": "comma-separated numbers",
     "rows": "matrix rows separated by ;", "language": "Pygments language",
 }
+
+
+def package_readme(root):
+    metadata = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    repository = metadata["project"]["urls"]["Repository"].rstrip("/")
+    readme = (root / "README.md").read_text(encoding="utf-8")
+
+    def absolute_link(match):
+        image, label, target = match.groups()
+        if "://" in target or target.startswith("mailto:"):
+            return match[0]
+        if target.startswith("#"):
+            return f"[{label}]({repository}{target})"
+        route = "raw/refs/heads" if image else "blob"
+        return f"{image}[{label}]({repository}/{route}/main/{target.removeprefix('./')})"
+
+    return re.sub(r"(!?)\[([^\]\n]+)\]\(([^()\s]+)\)", absolute_link, readme)
 
 
 def example_script(definition):
@@ -63,8 +82,11 @@ def generated_files(folder):
                       f"![{definition.name} example](previews/{definition.name}.png)"))
         sections.append("\n".join(lines))
     manual = manual_template.replace("<!-- CAST -->", cast).replace("<!-- COMMANDS -->", "\n\n".join(sections))
-    return {"AI_MANUAL.md": ai_template.replace("<!-- SIGNATURES -->", signatures),
-            "MANUAL.md": manual}
+    files = {"AI_MANUAL.md": ai_template.replace("<!-- SIGNATURES -->", signatures),
+             "MANUAL.md": manual}
+    if (folder.parent / "README.md").is_file() and (folder.parent / "pyproject.toml").is_file():
+        files["PYPI.md"] = package_readme(folder.parent)
+    return files
 
 
 def assets(folder):

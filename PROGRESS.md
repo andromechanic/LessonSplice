@@ -28,3 +28,14 @@ Fresh editable installs and doctor passed on Windows with Python 3.11.16 and 3.1
 
 - Python 3.14.6 passed all 25 tests, including the render smoke test for every registered command.
 - Python 3.11.16 passed the other 24 tests. The complete registry smoke render ran on Python 3.14.6.
+
+## Automatic character narration
+
+- Added `narration=auto` to the video header and automatic voice assignment to `--narrate`. Chalkcast selects installed voices in the default voice's language and gives built-in characters different speaking rates. Explicit voice choices and line recordings still take precedence.
+- Verified real speech tracks from both the CLI and Python API on Windows. Also verified explicit voice overrides and that `--no-narrate` suppresses generated speech. The full suite passed all 27 tests on Python 3.14.6, and the other 26 passed on Python 3.11.16.
+
+## Release preparation
+
+- Prepared `chalkcast-video` 0.1.0 for `andromechanic/Chalkcast` with MIT licensing, the illustrated README, upstream acknowledgments, release instructions, and a GitHub Actions test matrix.
+- Built the wheel and source archive and passed Twine's strict check on both. Fresh Windows wheel installations passed `pip check`, `chalkcast --version`, and `chalkcast doctor` on Python 3.11.16 and 3.14.6. Rendered the README lesson from the installed wheel outside the repository and inspected its frames and SRT file.
+- All 28 tests passed from the unpacked source distribution on Windows, including renders for every registered command. The Linux and macOS jobs are configured for GitHub Actions.

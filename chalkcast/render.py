@@ -211,10 +211,24 @@ def build_scene(movie, plans, fps, timings):
     return ChalkcastScene()
 
 
-def schedule(movie, plans, fps, directory, narrator):
-    from .audio import decode, duration
+def assigned_voice(movie, actor):
     from .characters import CHARACTERS
 
+    return movie.voices.get(actor) or (CHARACTERS[actor].voice if actor else "")
+
+
+def unrecorded_speech(plans):
+    for plan in plans:
+        for beat in plan.beats:
+            for event in beat:
+                if event.visual.kind == "say" and not event.visual.data["audio"]:
+                    yield event.visual.data
+
+
+def schedule(movie, plans, fps, directory, narrator, *, voices=None):
+    from .audio import decode, duration
+
+    voices = voices or {}
     timings, subtitles, frames, recordings = {}, [], [], []
     clock = 0
     for plan in plans:
@@ -231,7 +245,7 @@ def schedule(movie, plans, fps, directory, narrator):
                     lines.append(f"{actor.title()}: {text}" if actor else text)
                     path = data["audio"]
                     if not path and narrator is not None:
-                        voice = movie.voices.get(actor) or (CHARACTERS[actor].voice if actor else "")
+                        voice = assigned_voice(movie, actor) or voices.get(actor, "")
                         path = narrator.synthesize(text, voice,
                                                    Path(directory) / f"voice-{len(recordings)}.wav")
                 elif kind == "sfx":
@@ -249,7 +263,7 @@ def schedule(movie, plans, fps, directory, narrator):
     return timings, subtitles, frames, recordings, clock / fps
 
 
-def render(movie, output, *, quality="hd", scene=None, keyframes=None, narrate=False,
+def render(movie, output, *, quality="hd", scene=None, keyframes=None, narrate=None,
            narrator=None, cache=True):
     """Render to MP4 and write a sibling SRT."""
     from manim import tempconfig
@@ -260,6 +274,7 @@ def render(movie, output, *, quality="hd", scene=None, keyframes=None, narrate=F
     plans, issues = compile_movie(movie)
     if issues:
         raise ScriptError(issues)
+    all_plans = plans
     if scene is not None:
         plans = [plan for plan in plans if plan.name == scene]
         if not plans:
@@ -268,11 +283,17 @@ def render(movie, output, *, quality="hd", scene=None, keyframes=None, narrate=F
     if output.suffix.lower() != ".mp4":
         raise ValueError("use an .mp4 output path")
     output.parent.mkdir(parents=True, exist_ok=True)
-    if narrate and narrator is None:
+    narrate = movie.narration == "auto" if narrate is None else narrate
+    voices = {}
+    if narrate and narrator is None and next(unrecorded_speech(plans), None) is not None:
         narrator = OfflineNarrator()
+        actors = dict.fromkeys(data["actor"] for data in unrecorded_speech(all_plans)
+                               if data["actor"] and not assigned_voice(movie, data["actor"]))
+        voices = narrator.assign(actors)
     fps = QUALITIES[quality][1]
     with TemporaryDirectory(dir=output.parent) as directory:
-        timings, subtitles, frames, recordings, seconds = schedule(movie, plans, fps, directory, narrator)
+        timings, subtitles, frames, recordings, seconds = schedule(
+            movie, plans, fps, directory, narrator, voices=voices)
         clips = []
         cache_root = output.parent / ".chalkcast-cache"
         if cache:
@@ -306,7 +327,8 @@ def preview(movie, output):
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as directory:
         frames = []
-        video = render(movie, Path(directory) / "preview.mp4", quality="draft", keyframes=frames, cache=False)
+        video = render(movie, Path(directory) / "preview.mp4", quality="draft",
+                       keyframes=frames, cache=False, narrate=False)
         with av.open(str(video)) as container:
             stream = container.streams.video[0]
             count = stream.frames or 1
