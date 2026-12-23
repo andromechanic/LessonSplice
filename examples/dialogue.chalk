@@ -1,0 +1,7 @@
+video "How Models Learn"
+cast pip nova
+
+scene hook
+  pip [curious]: How does a model actually learn?
+  nova: By walking downhill.
+  & pip.aha
