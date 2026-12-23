@@ -21,3 +21,4 @@ include = ["chalkcast*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+filterwarnings = ["ignore:VideoStream.* is deprecated:DeprecationWarning:manim.scene.video_segment_encoder"]

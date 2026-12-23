@@ -70,7 +70,7 @@ def write_captions(path, captions):
     ) + ("\n" if captions else ""), encoding="utf-8")
 
 
-def build_scene(movie, plans, fps, captions, keyframes):
+def build_scene(movie, plans, fps, timings):
     from manim import FadeIn, FadeOut, Line, Scene, Text, Wait
     import numpy as np
 
@@ -130,8 +130,7 @@ def build_scene(movie, plans, fps, captions, keyframes):
             self.clock += frames
 
         def play_beat(self, beat):
-            seconds = max(event_seconds(event) for event in beat)
-            frames = frame_count(seconds, fps)
+            frames = max(timings[id(event)] for event in beat)
             seconds = frames / fps
             speaking, actions, lines, animations = {}, {}, [], []
             for event in beat:
@@ -149,7 +148,7 @@ def build_scene(movie, plans, fps, captions, keyframes):
                         visible = action in {"enter", "show"}
                     self.actor_states[actor] = (mood, visible)
                     actions[actor] = data
-                elif kind != "wait":
+                elif kind not in {"wait", "sfx"}:
                     self.visual_action(event, animations, seconds)
             self.reflow()
             actor_names = [actor for actor, (_, visible) in self.actor_states.items() if visible]
@@ -162,6 +161,10 @@ def build_scene(movie, plans, fps, captions, keyframes):
                         actor_names.insert(0, name)
                     else:
                         actor_names.append(name)
+            self.actor_states = {
+                **{name: self.actor_states[name] for name in actor_names},
+                **{name: state for name, state in self.actor_states.items() if not state[1]},
+            }
             previous = dict(self.actors)
             for name, rig in self.actors.items():
                 if name not in actor_names and name in actions and actions[name]["action"] == "exit":
@@ -191,8 +194,6 @@ def build_scene(movie, plans, fps, captions, keyframes):
                 self.remove(self.caption)
                 self.caption = None
             if lines:
-                text = "\n".join(lines)
-                captions.append((self.clock / fps, (self.clock + frames) / fps, text))
                 if movie.captions:
                     chars = max(23, int(stage.width * 7))
                     self.caption = fit(Text("\n".join(fill(line, chars) for line in lines),
@@ -203,7 +204,6 @@ def build_scene(movie, plans, fps, captions, keyframes):
                 self.clock += frames
             else:
                 self.wait_frames(frames)
-            keyframes.append(max(0, self.clock - max(1, fps // 6)))
 
         def visual_action(self, event, animations, seconds):
             from .render_visuals import animate_visual
@@ -212,9 +212,51 @@ def build_scene(movie, plans, fps, captions, keyframes):
     return ChalkcastScene()
 
 
-def render(movie, output, *, quality="hd", scene=None, keyframes=None, **options):
+def schedule(movie, plans, fps, directory, narrator):
+    from .audio import decode, duration
+    from .characters import CHARACTERS
+
+    timings, subtitles, frames, recordings = {}, [], [], []
+    clock = 0
+    for plan in plans:
+        if not plan.beats:
+            clock += frame_count(.75, fps)
+        for beat in plan.beats:
+            lines = []
+            for event in beat:
+                data, kind = event.visual.data, event.visual.kind
+                path = None
+                if kind == "say":
+                    actor = data["actor"]
+                    text = data["text"]
+                    lines.append(f"{actor.title()}: {text}" if actor else text)
+                    path = data["audio"]
+                    if not path and narrator is not None:
+                        voice = movie.voices.get(actor) or (CHARACTERS[actor].voice if actor else "")
+                        path = narrator.synthesize(text, voice,
+                                                   Path(directory) / f"voice-{len(recordings)}.wav")
+                elif kind == "sfx":
+                    path = data["file"]
+                samples = decode(path) if path else None
+                length = duration(samples) if samples is not None else 0
+                if samples is not None:
+                    recordings.append((clock / fps, samples, data.get("volume", 1.0)))
+                timings[id(event)] = frame_count(event_seconds(event, length), fps)
+            end = clock + max(timings[id(event)] for event in beat)
+            if lines:
+                subtitles.append((clock / fps, end / fps, "\n".join(lines)))
+            frames.append(max(clock, end - max(1, fps // 6)))
+            clock = end
+    return timings, subtitles, frames, recordings, clock / fps
+
+
+def render(movie, output, *, quality="hd", scene=None, keyframes=None, narrate=False,
+           narrator=None, cache=True):
     """Render to MP4 and write a sibling SRT."""
     from manim import tempconfig
+    from .audio import OfflineNarrator, decode, mix
+    from .media import combine, scene_key
+    from .validate import AUDIO, asset
 
     plans, issues = compile_movie(movie)
     if issues:
@@ -227,11 +269,28 @@ def render(movie, output, *, quality="hd", scene=None, keyframes=None, **options
     if output.suffix.lower() != ".mp4":
         raise ValueError("use an .mp4 output path")
     output.parent.mkdir(parents=True, exist_ok=True)
-    subtitles, frames = [], []
+    if narrate and narrator is None:
+        narrator = OfflineNarrator()
+    fps = QUALITIES[quality][1]
     with TemporaryDirectory(dir=output.parent) as directory:
+        timings, subtitles, frames, recordings, seconds = schedule(movie, plans, fps, directory, narrator)
+        clips = []
+        cache_root = output.parent / ".chalkcast-cache"
+        if cache:
+            cache_root.mkdir(exist_ok=True)
+        for index, plan in enumerate(plans):
+            target = Path(directory, f"scene-{index}.mp4")
+            cached = cache_root / f"{scene_key(movie, plan, quality, timings)}.mp4" if cache else target
+            if not cached.is_file() or cached.stat().st_size == 0:
+                with tempconfig(configuration(movie, quality, directory, target)):
+                    build_scene(movie, [plan], fps, timings).render()
+                if cache:
+                    target.replace(cached)
+            clips.append(cached)
+        music = decode(asset(movie.root, movie.music, AUDIO)) if movie.music else None
+        samples = mix(recordings, music, seconds) if recordings or music is not None else None
         target = Path(directory) / "video.mp4"
-        with tempconfig(configuration(movie, quality, directory, target)):
-            build_scene(movie, plans, QUALITIES[quality][1], subtitles, frames).render()
+        combine(clips, target, samples)
         target.replace(output)
     write_captions(output.with_suffix(".srt"), subtitles)
     if keyframes is not None:
@@ -248,7 +307,7 @@ def preview(movie, output):
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as directory:
         frames = []
-        video = render(movie, Path(directory) / "preview.mp4", quality="draft", keyframes=frames)
+        video = render(movie, Path(directory) / "preview.mp4", quality="draft", keyframes=frames, cache=False)
         with av.open(str(video)) as container:
             stream = container.streams.video[0]
             count = stream.frames or 1
