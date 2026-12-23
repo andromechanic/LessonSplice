@@ -12,7 +12,7 @@ class Cue:
     slot: str | None = None
     duration: float | None = None
     parallel: bool = False
-    line: int = 0
+    line: int = field(default=0, compare=False)
 
 
 @dataclass
@@ -20,7 +20,7 @@ class Scene:
     name: str
     keep: tuple[str, ...] = ()
     cues: list[Cue] = field(default_factory=list)
-    line: int = 0
+    line: int = field(default=0, compare=False)
 
 
 @dataclass

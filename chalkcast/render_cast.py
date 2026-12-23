@@ -4,7 +4,7 @@ import math
 
 import numpy as np
 from manim import (
-    Arc, Circle, Dot, Ellipse, Line, Polygon, RoundedRectangle, VGroup, VMobject,
+    Circle, Ellipse, Line, Polygon, RoundedRectangle, VGroup, VMobject,
     UpdateFromAlphaFunc, linear, there_and_back,
 )
 
@@ -118,6 +118,29 @@ def accessory_parts(spec):
     return back, front
 
 
+def gesture_props(gesture, color):
+    props = VGroup()
+    match gesture:
+        case "sip_coffee":
+            handle = Circle(radius=.07, color=CREAM, stroke_width=2).move_to(p(.61, -.02))
+            props.add(handle, pill(.20, .17, CREAM, .50, -.03, .045))
+        case "chalk_write" | "debug":
+            props.add(line(.64, .17, .80, .30, CREAM, 4), disc(.035, color, .82, .32))
+        case "think_tokens":
+            props.add(*(pill(.13, .12, tint, x, y, .035)
+                        for x, y, tint in ((.42, .51, CREAM), (.57, .64, color), (.73, .58, CREAM))))
+        case "predict" | "aha" | "qed":
+            x, y = .64, .45
+            tips = tuple((x + r * math.cos(i * math.pi / 4), y + r * math.sin(i * math.pi / 4))
+                         for i in range(8) for r in ((.14 if i % 2 == 0 else .045),))
+            props.add(poly(tips, "#F6BE79"))
+        case "scan":
+            props.add(line(-.29, .10, .29, .10, "#F6BE79", 2.5))
+        case "hold":
+            props.add(pill(.31, .26, "#F3C37E", .46, .12, .055, stroke=2))
+    return props
+
+
 EXPRESSION = {
     "neutral": (1, 0, .1), "happy": (.84, -.13, .55), "excited": (1.2, -.16, .8),
     "curious": (1.01, -.38, .18), "confused": (.8, .43, -.21),
@@ -145,7 +168,7 @@ class Rig(VGroup):
                 eye.stretch(1.23, 1)
             eye.move_to(p(x, .09))
             self.eyes.add(eye)
-            pupil = disc(.044 if screen else .054, INK, x + .035 * gaze, .09)
+            pupil = disc(.044 if screen else .054, INK, x + .035 * gaze, .09 + .014 * abs(gaze))
             if openness < .5:
                 pupil.set_opacity(0)
             self.pupils.add(pupil)
@@ -154,17 +177,24 @@ class Rig(VGroup):
             if spec.shape == "dot":
                 continue
             raised = gesture in {"wave", "point", "raise_hand", "celebrate", "aha", "qed",
-                                 "chalk_write", "predict", "shrug", "hold", "scratch_head", "facepalm"}
+                                 "chalk_write", "predict", "shrug", "hold", "scratch_head", "facepalm",
+                                 "sip_coffee", "adjust_glasses", "debug"}
+            if gesture in {"point", "predict", "chalk_write", "raise_hand", "sip_coffee", "hold", "debug"}:
+                raised = raised and side == (-1 if gesture == "point" and gaze < 0 else 1)
             arm_x = side * (.71 if raised else .59)
             arm_y = .18 if raised else -.23
             self.arms.add(line(side * .4, -.1, arm_x, arm_y, spec.color, 7),
                           disc(.079, spec.color, arm_x, arm_y))
+        mouth_color = CREAM if screen else INK
+        closed = VMobject(stroke_width=2.6, stroke_color=mouth_color)
+        closed.set_points_smoothly([p(-.11, -.13), p(0, -.13 - .10 * smile), p(.11, -.13)])
+        opened = Ellipse(width=.18, height=.16, fill_color=mouth_color,
+                         fill_opacity=0, stroke_width=0).move_to(p(0, -.15))
         if mood in {"surprised", "excited"}:
-            self.mouth = Ellipse(width=.18, height=.16, fill_color=CREAM if screen else INK,
-                                 fill_opacity=1, stroke_width=0).move_to(p(0, -.15))
-        else:
-            self.mouth = VMobject(stroke_width=2.6, stroke_color=CREAM if screen else INK)
-            self.mouth.set_points_smoothly([p(-.11, -.13), p(0, -.13 - .10 * smile), p(.11, -.13)])
+            closed.set_stroke(opacity=0)
+            opened.set_fill(opacity=1)
+        self.mouth = VGroup(closed, opened)
+        mask.add(gesture_props(gesture, spec.color))
         super().__init__(back, accessory_back, self.arms, self.body, mask, self.accessory,
                          self.eyes, self.pupils, self.brows, self.mouth, VGroup())
 
@@ -215,8 +245,10 @@ def perform(rig, seconds, talking=False, action="", destination=None):
         if action == "move" and destination is not None:
             mob.shift((destination - origin) * alpha)
         if talking:
-            openness = .85 + 2.0 * abs(math.sin(elapsed * 12.5))
-            mob[-2].stretch(openness, 1)
+            openness = abs(math.sin(elapsed * 12.5))
+            closed, opened = mob[-2]
+            closed.set_stroke(opacity=float(openness < .28))
+            opened.set_fill(opacity=float(openness >= .28)).stretch(.4 + .7 * openness, 1)
         if elapsed % 2.65 > 2.53 or (action == "blink" and .28 < alpha < .73):
             mob[-5].stretch(.15, 1)
             mob[-4].set_opacity(0)

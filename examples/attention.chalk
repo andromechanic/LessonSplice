@@ -1,0 +1,28 @@
+video "What Attention Does"
+cast pip nova sage
+
+scene question
+  tokens t "The kitten slept because it was tired."
+  pip [curious]: When a model reads the word it, how can the earlier word kitten shape what the model knows about it?
+  nova: Attention lets a token mix information from other tokens. Each token can use a different mix.
+
+scene roles
+  flowchart f "Query|Key scores|Softmax|Weighted values"
+  sage: A query represents what the current token is looking for. Keys help decide which tokens are relevant. Values carry the information that gets mixed.
+  highlight f
+  & pip.point f
+  nova: Compare the query with each key. Larger dot products give larger scores. Softmax turns those scores into nonnegative weights that add to one.
+
+scene weights
+  attend a "kitten|slept|it" queries="1,0;0,1;1,0" keys="2,0;0,2;0.3,0.2" illustrative=true
+  sage [determined]: These vectors are illustrative. Read across the row for it. The largest weight goes to kitten, so its value contributes the most to that mixture.
+  highlight a
+  & sage.point a
+  pip [surprised]: We collect a little from several tokens. We don't have to choose just one.
+
+scene takeaway
+  eq e '"output" = sum_i w_i v_i'
+  nova [happy]: Multiply each value by its weight and add the results. That produces a new representation of the current token using its context.
+  sage: Real models learn these queries, keys, and values from data. Different attention heads can learn to look for different relationships.
+  pip [excited]: The representation of a word can change depending on the sentence around it.
+  & pip.aha

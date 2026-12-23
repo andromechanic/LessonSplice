@@ -8,7 +8,7 @@ from .characters import CHARACTERS
 from .model import Cue, Issue, Movie, Scene, ScriptError
 from .registry import SLOTS, command, identifier, positive, suggestion
 
-SPEECH = re.compile(r"^([A-Za-z_][\w-]*)(?:\s+\[([^\]]+)\])?\s*:\s*(.+)$")
+SPEECH = re.compile(r"^([A-Za-z_][\w-]*)(?:\s+\[([^\]]+)\])?\s*:\s*(.*)$")
 ACTION = re.compile(r"^([A-Za-z_][\w-]*)\.([A-Za-z_][\w-]*)(?:\s+|$)")
 KEY = re.compile(r"[a-z_][a-z_0-9]*$")
 
@@ -96,7 +96,7 @@ def parse(text, root=None, *, validate=True):
             raw = raw[1:].lstrip()
         try:
             block = None
-            if raw.endswith("<<<") and not (raw.startswith(">") or SPEECH.match(raw)):
+            if raw.endswith("<<<"):
                 raw = raw[:-3].rstrip()
                 start = index
                 while index < len(lines) and lines[index].strip() != ">>>":
@@ -111,6 +111,9 @@ def parse(text, root=None, *, validate=True):
             if raw.startswith(">") or match:
                 actor, mood, words = match.groups() if match else ("", None, raw[1:].strip())
                 words, trailing = speech(words)
+                if block is not None:
+                    words = "\n".join(filter(None, (words, block)))
+                    block = None
                 fields = [("say", False), (words, True), ("actor=" + actor, False),
                           ("mood=" + (mood or "neutral"), False)]
                 fields.extend((f"{key}={value}", False) for key, value in trailing.items())

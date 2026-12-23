@@ -72,7 +72,8 @@ add("eq", M, "Typeset a math expression without delimiters.", 'eq e "frac(a, b)"
 add("step", M, "Reveal a derivation one equation per line.", "step s <<<\n2(x+1) = 6\nx = 2\n>>>",
     ID, P("text"))
 add("plot", M, "Plot a restricted arithmetic expression in x.", 'plot g "(x-3)**2" x=-1..7',
-    ID, P("expr"), P("x", interval, (-5, 5)), handler=plot)
+    ID, P("expr"), P("x", interval, (-5, 5)), P("xlabel", wording, "x"), P("ylabel", wording, "y"),
+    handler=plot)
 add("vector", M, "Draw a vector from the origin.", "vector v 3,2", ID, P("values", nums))
 add("matrix", M, "Show a matrix from comma-separated cells and semicolon-separated rows.",
     'matrix a "1,2;3,4"', ID, P("values", rows))
@@ -184,7 +185,7 @@ def attend(args, _):
     if len(queries) != len(tokens) or len(keys) != len(tokens):
         raise ValueError("provide one query and key row per token")
     return Visual("attend", {"labels": tokens, "values": n.attention(queries, keys),
-                             "illustrative": generated})
+                             "illustrative": generated or args["illustrative"]})
 
 
 def probability(args, _):
@@ -204,7 +205,8 @@ add("descend", A, "Take gradient descent steps on an existing plot.",
 add("tokens", A, "Show illustrative word and punctuation tokenisation.",
     'tokens t "Models read tokens."', ID, P("text"), handler=tokenize)
 add("attend", A, "Compute scaled dot-product attention from token vectors.",
-    'attend a "we|read|books"', ID, P("text"), P("queries", str, ""), P("keys", str, ""), handler=attend)
+    'attend a "we|read|books"', ID, P("text"), P("queries", str, ""), P("keys", str, ""),
+    P("illustrative", boolean, False), handler=attend)
 add("softmax", A, "Convert logits to probabilities.", "softmax s 2,1,0",
     ID, P("logits", nums), P("temp", positive, 1.0), handler=probability)
 

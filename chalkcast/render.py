@@ -5,8 +5,8 @@ from tempfile import TemporaryDirectory
 from textwrap import fill
 
 from .layout import THEMES, Stage, event_seconds, frame_count
-from .model import ScriptError
-from .validate import compile_movie
+from .model import Cue, ScriptError
+from .validate import Event, compile_movie
 
 
 def check_installation(directory):
@@ -82,7 +82,8 @@ def build_scene(movie, plans, fps, timings):
 
     class ChalkcastScene(Scene):
         def construct(self):
-            self.clock = 0
+            from .render_visuals import animate_visual
+
             for plan in plans:
                 self.clear()
                 self.actors = {}
@@ -96,16 +97,19 @@ def build_scene(movie, plans, fps, timings):
                 self.add(Line((-edge, 2.92, 0), (edge, 2.92, 0),
                               color=palette.accent, stroke_width=1.4, stroke_opacity=.45))
                 for key, obj in plan.initial.items():
-                    self.insert(key, obj.visual, obj.slot)
+                    self.insert(key, obj.visual, obj.slot, settled=True)
                 self.reflow()
+                for obj in plan.initial.values():
+                    for effect in obj.effects:
+                        animate_visual(self, Event(Cue(effect.kind), effect), [], 1, palette, settled=True)
                 if not plan.beats:
-                    self.wait_frames(frame_count(.75, fps))
+                    self.wait(frame_count(.75, fps) / fps)
                 for beat in plan.beats:
                     self.play_beat(beat)
 
-        def insert(self, key, visual, slot):
+        def insert(self, key, visual, slot, *, settled=False):
             from .render_visuals import make_visual
-            self.visuals[key] = make_visual(visual, palette)
+            self.visuals[key] = make_visual(visual, palette, settled=settled)
             self.slots[key] = slot
             self.add(self.visuals[key])
 
@@ -124,10 +128,6 @@ def build_scene(movie, plans, fps, timings):
 
         def content_rect(self, key):
             return stage.positions(list(self.slots.items()))[key]
-
-        def wait_frames(self, frames):
-            self.wait(frames / fps)
-            self.clock += frames
 
         def play_beat(self, beat):
             frames = max(timings[id(event)] for event in beat)
@@ -201,9 +201,8 @@ def build_scene(movie, plans, fps, timings):
                     self.add(self.caption)
             if animations:
                 self.play(*animations, Wait(seconds))
-                self.clock += frames
             else:
-                self.wait_frames(frames)
+                self.wait(seconds)
 
         def visual_action(self, event, animations, seconds):
             from .render_visuals import animate_visual

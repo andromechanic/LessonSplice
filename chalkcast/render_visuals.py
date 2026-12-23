@@ -5,11 +5,11 @@ from textwrap import fill
 
 import numpy as np
 from manim import (
-    AnimationGroup, Arrow, Axes, Circle, Code, Create, Dot, FadeIn, FadeOut,
-    Group, ImageMobject, Indicate, LaggedStart, Line, MathTex, MathTypst,
+    Arrow, Axes, Circle, Code, Dot, FadeIn, FadeOut,
+    ImageMobject, Indicate, LaggedStart, Line, MathTex, MathTypst,
     Polygon, Rectangle, ReplacementTransform, RoundedRectangle, Succession,
-    SurroundingRectangle, Text, Transform, VGroup, VMobject, Wait, DOWN, RIGHT,
-    UP, LEFT, linear, there_and_back,
+    SurroundingRectangle, Text, Transform, UpdateFromAlphaFunc, VGroup, VMobject, Wait, DOWN, RIGHT,
+    UP, LEFT, linear,
 )
 
 
@@ -179,6 +179,10 @@ def plot(points, theme, xlabel="x", ylabel="y", series=(), discontinuity=False):
                     label(ylabel, theme, 19, color=theme.muted).next_to(axes, UP, buff=.12))
     result = VGroup(axes, traces, marks, labels)
     result.axes = axes
+    if discontinuity:
+        result.readout = Rectangle(width=axes.width, height=.30, stroke_width=0, fill_opacity=0)
+        result.readout.next_to(marks, DOWN, buff=.09)
+        result.add(result.readout)
     return result
 
 
@@ -232,7 +236,7 @@ def bars(values, names, theme):
     return rows.arrange(DOWN, center=True, buff=.14, aligned_edge=LEFT)
 
 
-def make_visual(visual, theme):
+def make_visual(visual, theme, *, settled=False):
     kind, data = visual.kind, visual.data
     text = data.get("text", "")
     match kind:
@@ -258,7 +262,8 @@ def make_visual(visual, theme):
                                   for line in text.splitlines() if line.strip()))
             return derivation.arrange(DOWN, buff=.27, aligned_edge=LEFT)
         case "plot":
-            return plot(data["points"], theme, discontinuity=True)
+            return plot(data["points"], theme, xlabel=data["xlabel"], ylabel=data["ylabel"],
+                        discontinuity=True)
         case "vector":
             x, y = data["values"]
             view = plot(((0, 0), (x, y)), theme)
@@ -284,7 +289,10 @@ def make_visual(visual, theme):
                 positions.append((4.8 * ((index + .5) / 2 ** depth - .5), -.91 * depth, 0))
             return graph(labels, edges, theme, positions)
         case "bsearch":
-            return binary_panel(data, theme, data["frames"][0])
+            frame = data["frames"][-1 if settled else 0]
+            if settled and data["index"] is None:
+                frame = (0, -1, -1, "missing")
+            return binary_panel(data, theme, frame)
         case "neuralnet":
             return network(data["sizes"], theme)
         case "tokens":
@@ -300,14 +308,25 @@ def make_visual(visual, theme):
                           label(f"Temperature {fmt(data['temp'])}", theme, 21, color=theme.muted)
                           ).arrange(DOWN, buff=.22)
         case _:
-            return extra_visual(visual, theme)
+            return extra_visual(visual, theme, settled=settled)
 
 
 def split_labels(text):
     return tuple(part.strip() for part in text.replace("\n", "|").split("|") if part.strip())
 
 
-def timeline(overlay, states, seconds):
+def timeline(overlay, states, seconds, *, interpolate=False):
+    if not interpolate:
+        current = -1
+
+        def show_state(mob, alpha):
+            nonlocal current
+            index = min(len(states) - 1, int(alpha * len(states)))
+            if index != current:
+                mob.become(states[index])
+                current = index
+
+        return UpdateFromAlphaFunc(overlay, show_state, run_time=seconds, rate_func=linear)
     interval = seconds / len(states)
     segments = []
     for state in states:
@@ -316,11 +335,33 @@ def timeline(overlay, states, seconds):
     return Succession(*segments, run_time=seconds)
 
 
-def animate_visual(scene, event, animations, seconds, theme):
+def plot_note(target, text, theme):
+    bound = target.readout
+    note = label(text, theme, 23, color=theme.alt)
+    note.scale(min(1.3, bound.width / max(.01, note.width), bound.height / max(.01, note.height)))
+    return note.move_to(bound)
+
+
+def attach_effect(target, overlay):
+    previous = getattr(target, "chalkcast_effect", None)
+    if previous is not None:
+        target.remove(previous)
+    target.chalkcast_effect = overlay
+    target.add(overlay)
+
+
+def animate_effect(target, states, animations, seconds, settled):
+    overlay = states[-1 if settled else 0].copy()
+    attach_effect(target, overlay)
+    if not settled:
+        animations.append(timeline(overlay, states, seconds))
+
+
+def animate_visual(scene, event, animations, seconds, theme, *, settled=False):
     kind, data = event.visual.kind, event.visual.data
     if "id" in data:
         key = data["id"]
-        scene.insert(key, event.visual, event.cue.slot)
+        scene.insert(key, event.visual, event.cue.slot or ("top" if kind == "title" else None))
         scene.reflow()
         mob = scene.visuals[key]
         if kind == "step" and len(mob) > 1:
@@ -339,7 +380,7 @@ def animate_visual(scene, event, animations, seconds, theme):
             states = data["frames"] if "frames" in data else (True, False)
             position = scene.content_rect(key)
             targets = [fit(extra_state(kind, data, frame, theme), position, max_scale=1.65) for frame in states]
-            animations.append(timeline(mob, targets, seconds))
+            animations.append(timeline(mob, targets, seconds, interpolate=kind == "lintransform"))
         else:
             animations.append(FadeIn(mob, shift=.12 * UP, run_time=min(.4, seconds)))
         return
@@ -354,16 +395,17 @@ def animate_visual(scene, event, animations, seconds, theme):
             source = scene.visuals.pop(data["source"])
             scene.slots.pop(data["source"])
             animations.append(ReplacementTransform(source, target, run_time=min(.75, seconds)))
-        case "highlight" | "zoom":
-            ratio = 1.08 if kind == "zoom" else 1
-            animations.append(Indicate(target, color=theme.alt, scale_factor=ratio,
+        case "highlight":
+            frame = SurroundingRectangle(target, color=theme.alt, buff=.065, stroke_width=2.4)
+            animations.append(Succession(FadeIn(frame, run_time=.24 * seconds),
+                                         Wait(.52 * seconds), FadeOut(frame, run_time=.24 * seconds)))
+        case "zoom":
+            animations.append(Indicate(target, color=theme.alt, scale_factor=1.09,
                                        run_time=min(seconds, .85)))
         case "run":
             states = [SurroundingRectangle(target.code_lines[line-1], color=theme.alt,
                                            stroke_width=2.5, buff=.055) for line in data["frames"]]
-            overlay = states[0].copy()
-            target.add(overlay)
-            animations.append(timeline(overlay, states, seconds))
+            animate_effect(target, states, animations, seconds, settled)
         case "descend":
             positions = [target.axes.c2p(*point) for point in data["frames"]]
             states = []
@@ -372,12 +414,9 @@ def animate_visual(scene, event, animations, seconds, theme):
                                 for a, b in zip(positions[:i], positions[1:i+1])))
                 path.add(Dot(position, radius=.095, color=theme.alt))
                 x, y = data["frames"][i]
-                note = label(f"step {i}   x = {fmt(x)}   loss = {fmt(y)}", theme, 19)
-                note.next_to(target.axes.get_top(), DOWN + RIGHT, buff=.08).align_to(target.axes, RIGHT)
+                note = plot_note(target, f"step {i}   weight = {fmt(x)}   loss = {fmt(y)}", theme)
                 states.append(VGroup(path, note))
-            overlay = states[0].copy()
-            target.add(overlay)
-            animations.append(timeline(overlay, states, seconds))
+            animate_effect(target, states, animations, seconds, settled)
         case "forward":
             states = []
             for i, values in enumerate(data["frames"]):
@@ -388,11 +427,9 @@ def animate_visual(scene, event, animations, seconds, theme):
                         value = label(fmt(value), theme, 16).next_to(node, RIGHT, buff=.055)
                         highlighted.add(mark, value)
                 states.append(highlighted)
-            overlay = states[0].copy()
-            target.add(overlay)
-            animations.append(timeline(overlay, states, seconds))
+            animate_effect(target, states, animations, seconds, settled)
         case _:
-            animate_extra(scene, event, target, animations, seconds, theme)
+            animate_extra(scene, event, target, animations, seconds, theme, settled=settled)
 
 
 def scatter(points, theme, *, groups=(), names=(), centers=(), weights=None):
@@ -468,7 +505,7 @@ def extra_state(kind, data, frame, theme):
             colored = VGroup(*(Line((a[0]*scale, a[1]*scale, 0), (b[0]*scale, b[1]*scale, 0),
                                     color=theme.alt if i in (2, 7) else theme.accent,
                                     stroke_width=2) for i, (a, b) in enumerate(points)))
-            return annotated(colored, "Original grid" if frame else "Transformed grid", theme)
+            return annotated(colored, "Linear map", theme)
         case "stack" | "queue":
             values, detail = frame
             if kind == "stack" and values:
@@ -506,10 +543,10 @@ def extra_state(kind, data, frame, theme):
             raise ValueError(f"no frames for {kind}")
 
 
-def extra_visual(visual, theme):
+def extra_visual(visual, theme, *, settled=False):
     kind, data = visual.kind, visual.data
     if data.get("frames"):
-        return extra_state(kind, data, data["frames"][0], theme)
+        return extra_state(kind, data, data["frames"][-1 if settled else 0], theme)
     match kind:
         case "image":
             from PIL import Image
@@ -538,7 +575,7 @@ def extra_visual(visual, theme):
             view = matrix(data["values"], theme, col_names=("ε", "left", "right"))
             return annotated(view, f"Approaching x = {fmt(data['at'])}", theme)
         case "lintransform":
-            return extra_state(kind, data, True, theme)
+            return extra_state(kind, data, not settled, theme)
         case "geometry":
             return geometry(data, theme)
         case "graph":
@@ -603,7 +640,7 @@ def extra_visual(visual, theme):
             raise ValueError(f"no view for {kind}")
 
 
-def animate_extra(scene, event, target, animations, seconds, theme):
+def animate_extra(scene, event, target, animations, seconds, theme, *, settled=False):
     kind, data = event.visual.kind, event.visual.data
     match kind:
         case "focus":
@@ -650,9 +687,10 @@ def animate_extra(scene, event, target, animations, seconds, theme):
                                            stroke_width=1, fill_color=theme.alt, fill_opacity=.25)
                                    for x, width, y in data["rectangles"]))
                 note = f"midpoint sum = {fmt(data['area'])}"
-            overlay.add(label(note, theme, 22, color=theme.alt).next_to(axes.get_top(), DOWN, buff=.1))
-            target.add(overlay)
-            animations.append(FadeIn(overlay, run_time=min(.55, seconds)))
+            overlay.add(plot_note(target, note, theme))
+            attach_effect(target, overlay)
+            if not settled:
+                animations.append(FadeIn(overlay, run_time=min(.55, seconds)))
         case "backprop":
             note = label(f"Illustrative weights · loss {fmt(data['loss'])}", theme, 20, color=theme.warn)
             note.next_to(target, UP, buff=.07)
@@ -664,8 +702,6 @@ def animate_extra(scene, event, target, animations, seconds, theme):
                 values = label(f"max |gradient| = {fmt(magnitude)}", theme, 19, color=theme.alt)
                 values.next_to(target, DOWN, buff=.09)
                 states.append(VGroup(mark, values, note.copy()))
-            overlay = states[0].copy()
-            target.add(overlay)
-            animations.append(timeline(overlay, states, seconds))
+            animate_effect(target, states, animations, seconds, settled)
         case _:
             raise ValueError(f"no animation for {kind}")

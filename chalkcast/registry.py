@@ -64,7 +64,10 @@ def nums(value):
     parts = value.split(",") if isinstance(value, str) else value
     if not 1 <= len(parts) <= 32:
         raise ValueError("use 1 to 32 comma-separated numbers")
-    return tuple(map(number, parts))
+    try:
+        return tuple(map(number, parts))
+    except (ValueError, TypeError):
+        raise ValueError("use comma-separated finite numbers, for example 0.5,1,2") from None
 
 
 def rows(value):
@@ -79,6 +82,7 @@ def choice(*values):
         if value not in values:
             raise ValueError(f"choose {' or '.join(values)}")
         return value
+    convert.choices = values
     return convert
 
 

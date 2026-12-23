@@ -1,10 +1,9 @@
-from dataclasses import replace
-
 import pytest
 
 from chalkcast import Video
 from chalkcast.model import ScriptError
 from chalkcast.script import parse
+from chalkcast.validate import compile_movie
 
 
 def test_shared_model():
@@ -14,8 +13,7 @@ def test_shared_model():
     with video.scene("hook"):
         pip.say("Hello.", mood="curious")
         nova.wave(parallel=True)
-    assert video.model.characters == parsed.characters
-    assert video.model.scenes[0].cues == [replace(cue, line=0) for cue in parsed.scenes[0].cues]
+    assert video.model == parsed
 
 
 def test_errors_are_aggregated():
@@ -23,3 +21,32 @@ def test_errors_are_aggregated():
         parse('video "X"\ncast pipp\nscene hook\n& pip.wave\nplto g 1\nnova [bogus]: Hi.')
     assert [item.line for item in error.value.issues] == [2, 4, 5, 6]
     assert "Did you mean 'pip'?" in str(error.value)
+
+
+def test_keep_multiline_and_required_project_paths(tmp_path):
+    movie = parse("""video "Example"
+scene first
+code sample lang=python <<<
+    def x():
+        return 1
+>>>
+scene second keep=sample
+run sample lines=1,2
+""", tmp_path)
+    assert movie.scenes[0].cues[0].args["text"] == "def x():\n    return 1"
+    with pytest.raises(ScriptError, match="project-relative"):
+        parse('video "Example"\nscene a\nimage x "https://example.test/a.png"', tmp_path)
+    with pytest.raises(ScriptError, match="unsupported Typst math function"):
+        parse('video "Example"\nscene a\neq x \'read("file.txt")\'', tmp_path)
+
+
+def test_multiline_dialogue():
+    movie = parse('video "Example"\nscene a\npip: <<<\n  Line one.\n  Line two.\n>>>\n> <<<\n  Narration.\n>>>')
+    assert [cue.args["text"] for cue in movie.scenes[0].cues] == ["Line one.\nLine two.", "Narration."]
+
+
+def test_keep_retains_visual_effect_data():
+    movie = parse('video "Example"\nscene a\nplot g "x**2"\ntangent g at=2\nscene b keep=g\nwait 1')
+    scenes, issues = compile_movie(movie)
+    assert not issues
+    assert scenes[1].initial["g"].effects[0].data["slope"] > 3.999

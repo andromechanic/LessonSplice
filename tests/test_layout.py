@@ -1,6 +1,6 @@
 from itertools import combinations, product
 
-from chalkcast.layout import Stage, event_seconds, frame_count, reading_time
+from chalkcast.layout import Stage, frame_count, reading_time
 from chalkcast.render import srt_time
 
 

@@ -1,0 +1,35 @@
+1
+00:00:02,667 --> 00:00:09,967
+Pip: A model makes a prediction and gets it wrong. How can it tell which way to change its guess?
+
+2
+00:00:09,967 --> 00:00:17,633
+Nova: A loss function scores each guess. Lower is better. Imagine standing on the curve and trying to reach the valley.
+
+3
+00:00:21,200 --> 00:00:29,200
+Grad: My position is the weight. The height of the curve is my loss. The slope tells me which direction is uphill.
+
+4
+00:00:30,467 --> 00:00:36,700
+Nova: At this starting point the slope is negative. To go downhill, we move to the right.
+
+5
+00:00:39,367 --> 00:00:47,033
+Grad: Subtract the slope times the learning rate. That rate sets how much of the slope we use for each step.
+
+6
+00:00:55,033 --> 00:00:59,133
+Pip: The steps keep getting smaller. Is the learning rate changing?
+
+7
+00:00:59,133 --> 00:01:07,500
+Nova: The rate stays fixed. The curve flattens as we approach the bottom, so multiplying by the same rate gives us smaller updates.
+
+8
+00:01:10,200 --> 00:01:18,200
+Grad: A huge learning rate can carry me past the bottom. A tiny one can take a long time to get there.
+
+9
+00:01:18,200 --> 00:01:25,867
+Pip: Each step uses information about where we are now. We can improve a guess before we know the best answer.

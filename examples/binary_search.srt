@@ -1,0 +1,39 @@
+1
+00:00:02,533 --> 00:00:06,967
+Glitch: I can check every cell, one after another. Want to race?
+
+2
+00:00:06,967 --> 00:00:13,567
+Byte: Since these numbers are sorted, one comparison can tell us which half to discard. Let's try it.
+
+3
+00:00:13,567 --> 00:00:22,567
+Tensor: Each comparison drops half the remaining range. Watch the cells dim when they can no longer hold the target.
+
+4
+00:00:22,567 --> 00:00:29,500
+Tensor: First the midpoint holds thirty-one. Fifty-nine is larger, so we discard that cell and everything to its left.
+
+5
+00:00:29,500 --> 00:00:37,500
+Byte: The next midpoint holds sixty-three. Now the target must be to the left of that midpoint. We keep narrowing the range.
+
+6
+00:00:37,500 --> 00:00:43,000
+Glitch: Four comparisons found it. We never had to look at most of the cells.
+
+7
+00:00:55,667 --> 00:01:03,667
+Byte: Track the lowest and highest indices that can still contain the target. Move a boundary past the midpoint after every miss.
+
+8
+00:01:09,667 --> 00:01:17,333
+Tensor: When the lower boundary passes the upper boundary, the window is empty. We can report that the target is absent.
+
+9
+00:01:18,600 --> 00:01:26,600
+Byte: Doubling the array adds at most one more halving step. That's why binary search scales well when the input is sorted.
+
+10
+00:01:26,600 --> 00:01:29,600
+Glitch: I suppose sorting before the race matters.

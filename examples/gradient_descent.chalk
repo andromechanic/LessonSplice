@@ -1,0 +1,29 @@
+video "How Gradient Descent Works"
+cast pip nova grad
+
+scene question
+  title t "How do we improve a guess?"
+  pip [curious]: A model makes a prediction and gets it wrong. How can it tell which way to change its guess?
+  nova: A loss function scores each guess. Lower is better. Imagine standing on the curve and trying to reach the valley.
+
+scene curve
+  plot g "(x-3)**2" x=-1..7 xlabel=weight ylabel=loss
+  eq loss "L(w) = (w - 3)^2" @top
+  grad [determined]: My position is the weight. The height of the curve is my loss. The slope tells me which direction is uphill.
+  tangent g at=-0.5
+  & grad.point g
+  nova: At this starting point the slope is negative. To go downhill, we move to the right.
+
+scene update keep=g
+  eq u 'w_("next") = w - eta L’(w)' @top
+  grad: Subtract the slope times the learning rate. That rate sets how much of the slope we use for each step.
+  descend g start=-0.5 lr=0.2 steps=10 dur=8
+  & grad.step_down
+  pip [surprised]: The steps keep getting smaller. Is the learning rate changing?
+  nova: The rate stays fixed. The curve flattens as we approach the bottom, so multiplying by the same rate gives us smaller updates.
+
+scene takeaway
+  callout c "Measure the slope. Step downhill. Repeat." tone=tip
+  grad [proud]: A huge learning rate can carry me past the bottom. A tiny one can take a long time to get there.
+  pip [happy]: Each step uses information about where we are now. We can improve a guess before we know the best answer.
+  & pip.aha

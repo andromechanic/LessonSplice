@@ -1,6 +1,6 @@
 """Compile script cues without importing Manim."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
 import re
@@ -55,7 +55,7 @@ def check_formula(text, mode):
         raise ValueError("use Typst math without markup or dollar delimiters")
     without_strings = re.sub(r'"[^"]*"', '""', text)
     for name in re.findall(r"([A-Za-z][\w.]*)\s*\(", without_strings):
-        if len(name) > 1 and name not in TYPST_FUNCTIONS:
+        if len(name) > 1 and not name.endswith("_") and name not in TYPST_FUNCTIONS:
             raise ValueError(f"unsupported Typst math function '{name}'. Use frac, sqrt or single-letter notation")
     try:
         import typst
@@ -68,6 +68,7 @@ def check_formula(text, mode):
 class Object:
     visual: Visual
     slot: str | None
+    effects: tuple[Visual, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -192,7 +193,7 @@ def compile_cue(movie, cue, objects):
     visual = definition.handler(args, {key: obj.visual for key, obj in objects.items()})
     if definition.creates:
         visual = Visual(visual.kind, {**visual.data, "id": key})
-        objects[key] = Object(visual, cue.slot)
+        objects[key] = Object(visual, cue.slot or ("top" if visual.kind == "title" else None))
     elif visual.kind == "clear":
         target = visual.data["target"]
         if target == "all":
@@ -206,6 +207,9 @@ def compile_cue(movie, cue, objects):
         if source == target:
             raise ValueError("morph needs two different IDs")
         del objects[source]
+    elif visual.kind in {"run", "descend", "tangent", "area", "riemann", "forward", "backprop"}:
+        target = visual.data["target"]
+        objects[target] = replace(objects[target], effects=(visual,))
     return Event(cue, visual)
 
 

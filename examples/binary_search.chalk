@@ -1,0 +1,35 @@
+video "Binary Search"
+cast byte tensor glitch
+
+scene challenge
+  title t "Find 59"
+  array a 3,7,12,19,24,31,45,59,63,78,91
+  glitch [excited]: I can check every cell, one after another. Want to race?
+  byte: Since these numbers are sorted, one comparison can tell us which half to discard. Let's try it.
+
+scene halve
+  bsearch s 3,7,12,19,24,31,45,59,63,78,91 59 dur=9
+  & tensor: Each comparison drops half the remaining range. Watch the cells dim when they can no longer hold the target.
+  & tensor.point s
+  tensor: First the midpoint holds thirty-one. Fifty-nine is larger, so we discard that cell and everything to its left.
+  byte: The next midpoint holds sixty-three. Now the target must be to the left of that midpoint. We keep narrowing the range.
+  glitch [surprised]: Four comparisons found it. We never had to look at most of the cells.
+
+scene implementation
+  code c lang=python <<<
+  while lo <= hi:
+      mid = (lo + hi) // 2
+      if a[mid] == target: return mid
+      if a[mid] < target: lo = mid + 1
+      else: hi = mid - 1
+  return -1
+  >>>
+  byte: Track the lowest and highest indices that can still contain the target. Move a boundary past the midpoint after every miss.
+  run c lines=1,2,3,4,5,6 dur=6
+  tensor: When the lower boundary passes the upper boundary, the window is empty. We can report that the target is absent.
+
+scene cost
+  eq q "O(log_2 n)" @top
+  byte [proud]: Doubling the array adds at most one more halving step. That's why binary search scales well when the input is sorted.
+  glitch: I suppose sorting before the race matters.
+  & glitch.squashed

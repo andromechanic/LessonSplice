@@ -58,7 +58,7 @@ class Stage:
 
     @property
     def actors(self):
-        return Rect(0, -2.2, self.width - .62, .92)
+        return Rect(0, -2.26, self.width - .62, .82)
 
     @property
     def captions(self):
@@ -73,7 +73,7 @@ class Stage:
         grid = [[(key, slot)] for key, slot in top]
         pair = []
         for key, slot in rest:
-            if slot == "center":
+            if slot == "center" or (self.width < 5 and slot is None):
                 if pair:
                     grid.append(pair)
                     pair = []
@@ -89,10 +89,14 @@ class Stage:
             grid.append(pair)
         content = self.content
         gap = .16
-        height = (content.height - gap * (len(grid) - 1)) / len(grid)
+        weights = [.46 if row[0][1] == "top" and rest else 1.0 for row in grid]
+        unit = (content.height - gap * (len(grid) - 1)) / sum(weights)
         result = {}
-        for index, row in enumerate(grid):
-            y = content.y + (content.height - height) / 2 - index * (height + gap)
+        edge = content.y + content.height / 2
+        for row, weight in zip(grid, weights):
+            height = unit * weight
+            y = edge - height / 2
+            edge -= height + gap
             width = (content.width - gap) / 2
             for column, (key, slot) in enumerate(row):
                 if slot in ("left", "right"):
@@ -109,7 +113,7 @@ class Stage:
     def actor_position(self, index, count):
         available = self.actors.width
         spacing = min(1.65, available / max(1, count))
-        return Rect((index - (count - 1) / 2) * spacing, self.actors.y, spacing - .09, .92)
+        return Rect((index - (count - 1) / 2) * spacing, self.actors.y, spacing - .09, self.actors.height)
 
 
 def reading_time(text):

@@ -1,0 +1,35 @@
+1
+00:00:03,000 --> 00:00:10,667
+Pip: When a model reads the word it, how can the earlier word kitten shape what the model knows about it?
+
+2
+00:00:10,667 --> 00:00:16,900
+Nova: Attention lets a token mix information from other tokens. Each token can use a different mix.
+
+3
+00:00:19,533 --> 00:00:28,633
+Sage: A query represents what the current token is looking for. Keys help decide which tokens are relevant. Values carry the information that gets mixed.
+
+4
+00:00:29,500 --> 00:00:38,233
+Nova: Compare the query with each key. Larger dot products give larger scores. Softmax turns those scores into nonnegative weights that add to one.
+
+5
+00:00:39,500 --> 00:00:48,933
+Sage: These vectors are illustrative. Read across the row for it. The largest weight goes to kitten, so its value contributes the most to that mixture.
+
+6
+00:00:49,800 --> 00:00:55,300
+Pip: We collect a little from several tokens. We don't have to choose just one.
+
+7
+00:00:57,600 --> 00:01:05,967
+Nova: Multiply each value by its weight and add the results. That produces a new representation of the current token using its context.
+
+8
+00:01:05,967 --> 00:01:13,767
+Sage: Real models learn these queries, keys, and values from data. Different attention heads can learn to look for different relationships.
+
+9
+00:01:13,767 --> 00:01:18,933
+Pip: The representation of a word can change depending on the sentence around it.

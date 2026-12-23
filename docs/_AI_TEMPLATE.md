@@ -1,0 +1,60 @@
+# Chalkcast for script-writing models
+
+Write a small .chalk file. Run chalkcast validate FILE, fix every reported line, run chalkcast preview FILE, then chalkcast render FILE -q draft. Use -q hd for delivery. Render one scene with --scene NAME. List commands or ask chalkcast help COMMAND only when needed.
+
+## Grammar
+
+Start video "Title" [size=16:9|9:16|1:1] [theme=chalk|paper|neon] [math=typst|latex]. Optional cast lists actor IDs. A scene ID starts clean. Add keep=a,b to inherit visual IDs from the previous scene. One cue per line, indentation optional. # starts a comment at the start of a line.
+
+Speech is actor [mood]: Words. Omit the mood for neutral. > Words narrates. actor.action [target] gestures. Actors enter automatically. & before a cue makes it share the previous beat. Add dur=3 for seconds. Quoted arguments may contain spaces and equals signs. @left, @right, @top or @center places a visual. For a multiline argument, put <<< last on the command line and >>> alone after the content. For a recording, end a speech line with audio="local.wav".
+
+Use fresh visual IDs and define references before using them. Use | for labelled items, , for numbers, ; between matrix rows, -2..4 for ranges. Quote multiword text. Default timing gives speech about 2.8 words a second. Keep each scene to six visuals. Write .chalk instead of Python, rely on defaults, call help only for an unfamiliar command, and edit only failing lines. Aim for 600 tokens per minute.
+
+Use commas for every numeric list, including option values such as temps=0.5,1,2, sizes and layers, and code line numbers such as lines=1,3. Use two dots only for an interval with exactly two endpoints, such as x=-2..4.
+
+## Actors
+
+nova robot, pip student, sage owl, byte programmer, glitch gremlin, tensor cube, grad hiker, dot tokens. Moods neutral happy excited curious confused surprised sad worried angry proud sleepy determined.
+
+Actions enter exit move jump spin wave nod shake point look think celebrate facepalm shrug grow shrink hide show hold. Use help ACTOR for signature actions.
+
+## Math and accuracy
+
+Typst math takes no dollar delimiters. Use frac(a, b), sqrt(x), x^2, w_(i), sum_(i=0)^n and multi-letter labels in double quotes. For inner quotes, use a single-quoted outer .chalk argument. LaTeX backslash commands need math=latex and a local TeX installation. For plot use arithmetic in x, powers with ** and functions like sin(x). Set the range with x=-1..7. Code is displayed. run highlights line numbers starting at one. Mark invented numeric data as illustrative in a caption or through the command's illustrative option.
+
+## Command signatures
+
+Square brackets mark optional parameters. Visual declarations start with a new ID. Use chalkcast help COMMAND for a worked example.
+
+<!-- SIGNATURES -->
+
+## Complete examples
+
+~~~chalk
+video "The square rule"
+cast pip sage
+scene proof
+  eq e "x^2"
+  pip: What is the slope at two?
+  plot g "x**2" x=-1..4
+  tangent g at=2
+  & sage.point g
+  sage: The slope is twice x, so here it is four.
+~~~
+
+~~~chalk
+video "Pick a sorted half" size=9:16
+cast byte
+scene search
+  bsearch b 2,5,8,13,21 13
+  byte: Every comparison leaves a smaller sorted range.
+~~~
+
+~~~chalk
+video "Where the weight goes"
+cast nova
+scene scores
+  softmax s 2,1,0
+  nova: Convert each illustrative score into a share of the total.
+  & nova.point s
+~~~

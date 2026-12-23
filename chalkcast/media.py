@@ -43,7 +43,9 @@ def scene_key(movie, plan, quality, timings):
     data = {
         "revision": renderer_revision(),
         "movie": (movie.title, movie.size, movie.theme, movie.captions, quality),
-        "initial": [(key, obj.slot, obj.visual.kind, visual_data(obj.visual)) for key, obj in plan.initial.items()],
+        "initial": [(key, obj.slot, obj.visual.kind, visual_data(obj.visual),
+                     [(effect.kind, visual_data(effect)) for effect in obj.effects])
+                    for key, obj in plan.initial.items()],
         "beats": [[(event.visual.kind, visual_data(event.visual), event.cue.slot,
                     timings[id(event)]) for event in beat] for beat in plan.beats],
         "cast": cast,
