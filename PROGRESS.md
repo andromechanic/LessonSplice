@@ -4,3 +4,4 @@
 - Milestone 2 verified. Three tests passed, including shared script and API cue data and aggregated diagnostics. Inspected the draft dialogue contact sheet for Pip, Nova, captions, and the parallel gesture.
 - Milestone 3 verified. Rendered and inspected the 96-cell character sheet. All eight characters and twelve moods appear, with shared rig parts and vector accessories.
 - Milestone 4 verified. Five tests passed, including zone and placement checks for all three ratios. Inspected the key-frame preview with caption fitting and the title rule.
+- Milestone 5 verified. Thirteen tests passed. Rendered the priority registry examples in one sampler and inspected the contact sheet. Increased the fit limit after inspecting small tables and code panels.

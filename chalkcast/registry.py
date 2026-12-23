@@ -123,11 +123,10 @@ class Command:
         return " ".join((self.name, *terms))
 
     def bind(self, positional, keywords):
-        required = [p for p in self.params if p.default is MISSING]
-        if len(positional) > len(required):
+        if len(positional) > len(self.params):
             raise ValueError(f"too many positional arguments. Use {self.signature}")
         values = dict(keywords)
-        for parameter, value in zip(required, positional):
+        for parameter, value in zip(self.params, positional):
             if parameter.name in values:
                 raise ValueError(f"'{parameter.name}' is supplied twice")
             values[parameter.name] = value

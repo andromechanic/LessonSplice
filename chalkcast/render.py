@@ -49,8 +49,8 @@ def configuration(movie, quality, directory, output):
     }
 
 
-def fit(mob, bounds, padding=.03):
-    factor = min(1, (bounds.width - padding) / max(.001, mob.width),
+def fit(mob, bounds, padding=.03, max_scale=1):
+    factor = min(max_scale, (bounds.width - padding) / max(.001, mob.width),
                  (bounds.height - padding) / max(.001, mob.height))
     return mob.scale(factor).move_to(bounds.center)
 
@@ -71,7 +71,7 @@ def write_captions(path, captions):
 
 
 def build_scene(movie, plans, fps, captions, keyframes):
-    from manim import FadeIn, FadeOut, Line, Scene, Text
+    from manim import FadeIn, FadeOut, Line, Scene, Text, Wait
     import numpy as np
 
     from .characters import CHARACTERS
@@ -112,12 +112,18 @@ def build_scene(movie, plans, fps, captions, keyframes):
         def reflow(self):
             for key, bounds in stage.positions(list(self.slots.items())).items():
                 mob = self.visuals[key]
+                if getattr(mob, "chalkcast_bounds", None) == bounds:
+                    continue
+                mob.chalkcast_bounds = bounds
                 if not hasattr(mob, "intrinsic_size"):
                     mob.intrinsic_size = (mob.width, mob.height)
                 width, height = mob.intrinsic_size
                 if width and mob.width:
                     mob.scale(width / mob.width)
-                fit(mob, bounds)
+                fit(mob, bounds, max_scale=1.65)
+
+        def content_rect(self, key):
+            return stage.positions(list(self.slots.items()))[key]
 
         def wait_frames(self, frames):
             self.wait(frames / fps)
@@ -193,7 +199,7 @@ def build_scene(movie, plans, fps, captions, keyframes):
                                             font="sans-serif", color=palette.text, font_size=30), stage.captions)
                     self.add(self.caption)
             if animations:
-                self.play(*animations, run_time=seconds)
+                self.play(*animations, Wait(seconds))
                 self.clock += frames
             else:
                 self.wait_frames(frames)

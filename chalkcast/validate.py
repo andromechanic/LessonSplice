@@ -159,9 +159,16 @@ def compile_cue(movie, cue, objects):
             if args["target"] and args["target"] not in objects and args["target"] not in ("left", "right", "top", "center"):
                 raise ValueError(f"unknown ID '{args['target']}'. Create it before the action")
     if cue.command in ("eq", "step"):
+        if cue.command == "eq" and len(args["text"].splitlines()) != 1:
+            raise ValueError("use step for a multi-line derivation")
         for equation in args["text"].splitlines():
-            check_formula(equation, movie.math)
+            if equation.strip():
+                check_formula(equation, movie.math)
         args["math"] = movie.math
+    if cue.command == "vector" and (len(args["values"]) != 2 or not any(args["values"])):
+        raise ValueError("provide a nonzero two-dimensional vector such as 3,2")
+    if cue.command in ("title", "text", "callout", "box") and len(args["text"]) > 420:
+        raise ValueError("text cannot fit. Split it across smaller visuals")
     if cue.command == "image":
         args["file"] = str(asset(movie.root, args["file"], IMAGE))
     if cue.command == "sfx":
