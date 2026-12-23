@@ -138,3 +138,16 @@ def event_seconds(event, audio_length=0):
 
 def frame_count(seconds, fps):
     return max(1, math.ceil(seconds * fps - 1e-7))
+
+
+def warnings(movie):
+    """Warn about content that fits only after substantial text reduction."""
+    warnings = []
+    if len(movie.title) > (54 if movie.size == "9:16" else 90):
+        warnings.append((1, "the video title will be small. Consider a shorter title."))
+    for scene in movie.scenes:
+        for cue in scene.cues:
+            text = cue.args.get("text", "")
+            if cue.command == "say" and len(text) > (150 if movie.size == "9:16" else 240):
+                warnings.append((cue.line, "this caption will be small. Split it into two speech lines."))
+    return warnings

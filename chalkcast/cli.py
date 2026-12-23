@@ -106,6 +106,10 @@ def dispatch(opts):
             print(f"{opts.script}: valid ({len(movie.scenes)} scenes)")
         elif name == "preview":
             from .render import preview
+            from .layout import warnings
+
+            for line, warning in warnings(movie):
+                print(f"{opts.script}:{line}: {warning}", file=sys.stderr)
 
             print(preview(movie, opts.output or opts.script.with_suffix(".png")))
         elif name == "render":

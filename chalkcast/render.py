@@ -71,7 +71,7 @@ def write_captions(path, captions):
 
 
 def build_scene(movie, plans, fps, captions, keyframes):
-    from manim import FadeIn, FadeOut, Scene, Text
+    from manim import FadeIn, FadeOut, Line, Scene, Text
     import numpy as np
 
     from .characters import CHARACTERS
@@ -92,6 +92,9 @@ def build_scene(movie, plans, fps, captions, keyframes):
                 self.caption = None
                 self.add(fit(Text(movie.title, font="sans-serif", color=palette.text, font_size=38,
                                   weight="BOLD"), stage.header))
+                edge = stage.header.width / 2
+                self.add(Line((-edge, 2.92, 0), (edge, 2.92, 0),
+                              color=palette.accent, stroke_width=1.4, stroke_opacity=.45))
                 for key, obj in plan.initial.items():
                     self.insert(key, obj.visual, obj.slot)
                 self.reflow()
@@ -203,7 +206,7 @@ def build_scene(movie, plans, fps, captions, keyframes):
     return ChalkcastScene()
 
 
-def render(movie, output, *, quality="hd", scene=None, **options):
+def render(movie, output, *, quality="hd", scene=None, keyframes=None, **options):
     """Render to MP4 and write a sibling SRT."""
     from manim import tempconfig
 
@@ -225,6 +228,8 @@ def render(movie, output, *, quality="hd", scene=None, **options):
             build_scene(movie, plans, QUALITIES[quality][1], subtitles, frames).render()
         target.replace(output)
     write_captions(output.with_suffix(".srt"), subtitles)
+    if keyframes is not None:
+        keyframes.extend(frames)
     return output
 
 
@@ -236,11 +241,14 @@ def preview(movie, output):
     output = Path(output).resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as directory:
-        video = render(movie, Path(directory) / "preview.mp4", quality="draft")
+        frames = []
+        video = render(movie, Path(directory) / "preview.mp4", quality="draft", keyframes=frames)
         with av.open(str(video)) as container:
             stream = container.streams.video[0]
             count = stream.frames or 1
-            picks = {min(count - 1, int(count * (i + .75) / 8)) for i in range(8)}
+            if len(frames) > 8:
+                frames = [frames[round(i * (len(frames) - 1) / 7)] for i in range(8)]
+            picks = {min(count - 1, i) for i in frames} or {0}
             thumbs = [ImageOps.contain(frame.to_image(), (340, 300))
                       for i, frame in enumerate(container.decode(stream)) if i in picks]
         if not thumbs:
